@@ -1,0 +1,749 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Generator Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: three lab benches as tabs; each has stage + controls, then scope, live equation, experiments */
+:root{--bg:#eef1ee;--panel:#fbfcfa;--fg:#17221f;--muted:#55645f;--line:#cdd6d1;--accent:#0b7a68;--on-accent:#fff;--copper:#a85c22;--field:#7a35b8;--north:#c8372d;--south:#2462b8;--ph-r:#c8372d;--ph-y:#a87b00;--ph-b:#2462b8;--steel:#c3ccc8;
+--disp:"Barlow Semi Condensed","Arial Narrow",sans-serif;--body:Barlow,system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1514;--panel:#16201e;--fg:#e4ede9;--muted:#98aba4;--line:#2b3a36;--accent:#3cc7ac;--on-accent:#06201b;--copper:#e0904f;--field:#c99bff;--north:#ff6b5e;--south:#6aa6ff;--ph-r:#ff6b5e;--ph-y:#f2c94c;--ph-b:#6aa6ff;--steel:#3b4b47;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1514;--panel:#16201e;--fg:#e4ede9;--muted:#98aba4;--line:#2b3a36;--accent:#3cc7ac;--on-accent:#06201b;--copper:#e0904f;--field:#c99bff;--north:#ff6b5e;--south:#6aa6ff;--ph-r:#ff6b5e;--ph-y:#f2c94c;--ph-b:#6aa6ff;--steel:#3b4b47;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 var(--body)}
+.wrap{max-width:1120px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--disp);line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:2rem}h2{font-size:1.45rem}h3{font-size:1.1rem}
+p{margin:.4em 0;max-width:72ch}
+.sub{color:var(--muted)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;border-bottom:2px solid var(--line);padding-bottom:10px}
+button{font:600 .95rem var(--body);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:7px 13px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.bench{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;margin-top:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+@media(max-width:820px){.bench,.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0}
+canvas{display:block;width:100%;touch-action:none}
+canvas.drag{cursor:grab}canvas.drag:active{cursor:grabbing}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center}
+label{display:block;margin:10px 0 0;font-size:.92rem}
+label b{float:right;font-family:var(--mono);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:12px}
+.read div{border-top:2px solid var(--accent);padding-top:4px;font-size:.82rem;color:var(--muted)}
+.read span{display:block;font:600 1.15rem var(--mono);color:var(--fg);font-variant-numeric:tabular-nums}
+.eq{font:400 .95rem/1.9 var(--mono);overflow-x:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.eq .big{font-size:1.2rem;font-weight:600}
+.eq .live{color:var(--accent);font-weight:600}
+.why{border:2px solid var(--accent);border-radius:8px;padding:10px 14px;margin-top:14px;background:var(--panel);min-height:5.4em}
+ol,ul{padding-left:1.2em;margin:.5em 0}li{margin:.3em 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+.views{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.85rem;color:var(--muted);margin-bottom:6px}
+.views button{padding:3px 10px;font-size:.85rem}
+.steps{list-style:none;padding:0;margin:8px 0 0;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:2em minmax(0,1fr);gap:8px;border-top:1px solid var(--line);padding:9px 0;margin:0}
+.steps li::before{content:counter(s);font:600 1rem var(--mono);color:var(--accent)}
+.f{font:600 1.02rem var(--mono);display:block;margin:3px 0;overflow-x:auto}
+.full{margin-top:14px}
+.tag{font:600 .9rem var(--mono);color:var(--accent)}
+.chain{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0}
+.chain button{text-align:left;font-weight:500;font-size:.85rem;line-height:1.35;padding:8px;border-width:2px;color:var(--muted)}
+.chain button b{display:block;font-size:.95rem;color:var(--fg)}
+.chain button[data-on="1"]{border-color:var(--accent);color:var(--fg)}
+.chain button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.chain button[aria-pressed="true"] b{color:var(--on-accent)}
+.lz{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
+@media(max-width:820px){.lz,.chain{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div class="wrap">
+<header>
+<h1>Generator Lab</h1>
+<p class="sub">Move a magnet, push a conductor, turn a rotor. Watch where the voltage comes from, which way it acts, and how it becomes an AC waveform.</p>
+</header>
+<nav aria-label="Lessons">
+<button data-tab="faraday">1. Faraday and Lenz</button>
+<button data-tab="direction">2. Fleming's hand rules</button>
+<button data-tab="generator">3. Rotor and stator</button>
+</nav>
+
+<!-- 1 -->
+<section id="faraday">
+<h2>A voltage appears only while the flux is changing</h2>
+<div class="panel full"><h2>See the direction, one stage at a time</h2>
+<div class="row" style="margin-top:8px"><button data-lz="1,1">N pole enters</button><button data-lz="1,-1">N pole leaves</button><button data-lz="-1,1">S pole enters</button><button data-lz="-1,-1">S pole leaves</button></div>
+<div class="row" style="margin-bottom:0"><button id="lzBack">◀ Previous</button><button id="lzNext">Next stage ▶</button><button id="lzPlay">Play all stages</button><button id="lzHold">Pause magnet</button></div>
+<div class="chain" id="lzChain"></div>
+<div class="lz"><div><canvas id="lzSide" aria-label="Side view of the magnet and coil at the selected stage"></canvas></div><div><canvas id="lzFace" style="max-width:420px;margin:auto" aria-label="Coil face seen from the magnet side"></canvas></div></div>
+<div class="why" id="lzWhy"></div>
+<p><b>Order of cause:</b> changing flux → EMF → current (only if the circuit is closed) → coil's own flux → opposing force. The EMF comes <b>before</b> the current. With an open coil there is still an EMF, but no current, coil flux or force.</p>
+<p><b>Shortcut for finding direction:</b> find how the flux is changing → draw the coil flux against that change → use the right-hand grip rule to get the current. This is the order for <i>working out</i> the answer, not the order of cause.</p>
+<p class="sub">Right-hand grip rule: thumb along the coil's own flux, curled fingers show the current. Looking at a coil end, <b>anticlockwise current makes that end N</b> and clockwise current makes it S. This uses conventional current and the coil winding sense drawn here.</p></div>
+<h2 style="margin-top:20px">Free experiment</h2>
+<p>Drag the magnet through the coil. Then stop it, even in the middle of the coil.</p>
+<div class="bench">
+<div class="panel">
+<div class="views"><span>View:</span><button data-view="f:3d">3D</button><button data-view="f:front">Front</button><button data-view="f:side">Side</button><button data-view="f:top">Top</button><span>Drag the empty space to rotate.</span></div>
+<canvas id="fStage" class="drag" tabindex="0" aria-label="Bar magnet and coil. Drag the magnet, or use left and right arrow keys."></canvas>
+<div class="read">
+<div>Magnet position x<span id="fX"></span></div><div>Velocity v<span id="fV"></span></div><div>Flux per turn Φ<span id="fPhi"></span></div><div>Induced EMF e<span id="fE"></span></div>
+</div></div>
+<div class="panel">
+<div class="row"><button id="fAuto">Auto move</button><button id="fFlip">Flip magnet</button><button id="fCentre">Hold at centre</button><button id="fPause">Freeze</button></div>
+<h3>Slow cases for the sign</h3>
+<div class="row" style="margin-top:6px"><button data-case="1,1">N approaches</button><button data-case="1,-1">N leaves</button><button data-case="-1,1">S approaches</button><button data-case="-1,-1">S leaves</button></div>
+<label for="fN">Coil turns N <b id="fNv"></b></label><input id="fN" type="range" min="50" max="1000" step="50" value="200">
+<label for="fM">Magnet flux Φm <b id="fMv"></b></label><input id="fM" type="range" min="0.1" max="1" step="0.1" value="0.5">
+<label for="fS">Auto speed <b id="fSv"></b></label><input id="fS" type="range" min="0.2" max="3" step="0.1" value="1">
+<h3 style="margin-top:16px">Try this</h3>
+<ol><li>Hold the magnet at the centre. Flux is maximum but e is zero.</li><li>Move it slowly, then quickly. A faster move gives a taller, narrower pulse.</li><li>Double N at the same speed. e doubles.</li><li>Flip the magnet. Every sign reverses.</li></ol>
+</div></div>
+<div class="why" id="fWhy" aria-live="off"></div>
+<div class="two">
+<div class="panel"><h3>Oscilloscope, last 6 seconds</h3><canvas id="fScope" style="height:300px"></canvas></div>
+<div class="panel"><h3>The equation, with your values</h3>
+<div class="eq"><div class="big">e = − N · dΦ/dt</div>
+<div>dΦ/dt = (dΦ/dx) · (dx/dt)</div>
+<div>dΦ/dx = <span class="live" id="fq1"></span> mWb/m</div>
+<div>dx/dt = v = <span class="live" id="fq2"></span> m/s</div>
+<div>dΦ/dt = <span class="live" id="fq3"></span> mWb/s</div>
+<div class="big">e = −(<span class="live" id="fq4"></span>)(<span class="live" id="fq5"></span> ×10⁻³)</div>
+<div class="big">e = <span class="live" id="fq6"></span> V</div></div>
+<p><b>N</b> is the number of turns, <b>Φ</b> the flux through one turn in webers, and <b>NΦ = λ</b> the flux linkage. The <b>minus sign</b> is Lenz's law: the induced current opposes the change that produced it.</p>
+</div></div>
+<div class="panel full"><h2>The minus sign, one step at a time</h2>
+<p>Pick one of the four slow cases above, then read these five steps. They update with the magnet. Press <b>Freeze</b> to hold any instant.</p>
+<ol class="steps">
+<li><div><b>Fix what “positive” means before measuring anything.</b> Point your right thumb along the coil axis to the right (the dashed <b>+ axis</b>). Your curled fingers show the <b>positive direction round the coil</b>. Flux to the right is +. EMF that pushes current the way your fingers curl is +. On the side of the coil facing you, positive is <b>downward</b>.</div></li>
+<li><div><b>Which way is the magnet's flux Φ through the coil?</b><br><span class="tag" id="s2"></span></div></li>
+<li><div><b>Which way is it changing?</b> This is dΦ/dt. It is a direction of <i>change</i>, which can differ from the direction of Φ. Flux pointing right but getting weaker is a change to the left.<br><span class="tag" id="s3"></span></div></li>
+<li><div><b>The coil opposes the change.</b> Its own induced flux points opposite to dΦ/dt. It does not always oppose Φ itself. When Φ is falling, the coil's flux points the same way as Φ, trying to keep it up.<br><span class="tag" id="s4"></span></div></li>
+<li><div><b>Find the current that makes that flux.</b> Point your right thumb along the coil's flux. If your fingers curl the positive way from step 1, e is +. Otherwise e is −.<br><span class="tag" id="s5"></span></div></li>
+</ol>
+<p>So the sign of e is always <b>opposite</b> to the sign of dΦ/dt. The minus sign in <b>e = −N·dΦ/dt</b> records exactly that.</p>
+<h3 style="margin-top:12px">Why can it not be a plus sign?</h3>
+<p>Push a north pole toward the coil. In real life the near end of the coil becomes north and pushes back. You do work against that push, and the work becomes electrical energy. With a plus sign the near end would become south and pull the magnet in. The magnet would speed up, induce more current and be pulled harder, giving motion and electrical energy for nothing. Energy conservation forbids this. In a generator, the same opposition is the load torque the turbine must overcome.</p>
+<h3 style="margin-top:12px">Number example</h3>
+<p>N = 200. Flux to the right rises from 0.1 to 0.3 mWb in 0.01 s.</p>
+<span class="f">ΔΦ/Δt = (0.3 − 0.1)×10⁻³ / 0.01 = +0.02 Wb/s</span><span class="f">e = −200 × (+0.02) = −4 V</span>
+<p>If the flux falls from 0.3 to 0.1 mWb in the same time, ΔΦ/Δt = −0.02 Wb/s and e = +4 V. If you had chosen the opposite positive direction in step 1, both signs would swap, but the real current would be the same.</p>
+</div>
+<div class="panel full"><h2>The formula, symbol by symbol</h2>
+<div class="scroll"><table><thead><tr><th>Symbol</th><th>Meaning</th><th>Unit</th></tr></thead><tbody>
+<tr><td>B</td><td>Flux density: how crowded the field lines are</td><td>tesla (T)</td></tr>
+<tr><td>Φ</td><td>Flux through one turn. For a uniform field, Φ = B·A·cos α, where α is the angle between B and the coil axis</td><td>weber (Wb)</td></tr>
+<tr><td>N</td><td>Number of turns in series</td><td>no unit</td></tr>
+<tr><td>λ = N·Φ</td><td>Flux linkage: total flux counted over all turns that link it equally</td><td>Wb-turns</td></tr>
+<tr><td>dΦ/dt</td><td>How fast the flux changes: the slope of the Φ graph</td><td>Wb/s</td></tr>
+<tr><td>e</td><td>Induced EMF. 1 Wb/s in one turn gives 1 V</td><td>volt (V)</td></tr></tbody></table></div>
+<ol class="steps"><li><div>One turn: its EMF equals the rate of change of its flux, with the Lenz sign.<span class="f">e(one turn) = −dΦ/dt</span></div></li>
+<li><div>N turns are in series, so their EMFs add.<span class="f">e = −N·dΦ/dt = −dλ/dt</span></div></li>
+<li><div>Here the flux changes because the magnet's position x changes. Split the rate into two parts.<span class="f">e = −N · (dΦ/dx) · v</span>dΦ/dx says how strongly flux depends on position. v says how fast you move. If either is zero, e is zero.</div></li>
+<li><div>On the oscilloscope, e is zero where the flux curve is flat at its top, and largest where the flux curve is steepest.</div></li></ol></div>
+<div class="panel full"><h3>The four cases together</h3>
+<p>For a magnet on the left side of the coil:</p>
+<div class="scroll"><table><thead><tr><th>Magnet action</th><th>Flux to the right</th><th>Sign of e</th><th>Coil's left end</th><th>Force on magnet</th></tr></thead><tbody>
+<tr><td>N pole approaches</td><td>positive, rising</td><td>−</td><td>N</td><td>repels</td></tr>
+<tr><td>N pole moves away</td><td>positive, falling</td><td>+</td><td>S</td><td>attracts</td></tr>
+<tr><td>S pole approaches</td><td>negative, growing</td><td>+</td><td>S</td><td>repels</td></tr>
+<tr><td>S pole moves away</td><td>negative, shrinking</td><td>−</td><td>N</td><td>attracts</td></tr></tbody></table></div>
+<p class="sub">Model: the coil is a thin loop of radius a = 4 cm with N turns, closed through a high-resistance meter. The magnet is 10 cm long and treated as a thin equivalent solenoid: Φ(x) = (Φm/2)·[(x+L/2)/√((x+L/2)²+a²) − (x−L/2)/√((x−L/2)²+a²)]. The field lines are a sketch.</p>
+</div>
+</section>
+
+<!-- 2 -->
+<section id="direction" hidden>
+<h2>Which way? Right hand for generators, left hand for motors</h2>
+<p>Learn the rule on a single conductor, then press <b>In a generator</b> to use it inside a machine. <b>⊙</b> means toward the front of the model and <b>⊗</b> means toward the back.</p>
+<div class="row" style="margin-top:10px"><button id="dGen">Generator: right hand</button><button id="dMot">Motor: left hand</button><button id="dMach">In a generator</button><button id="dField">Swap N and S</button><button id="dPause">Freeze</button></div>
+<div class="bench">
+<div class="panel">
+<div class="views"><span>View:</span><button data-view="d:3d">3D</button><button data-view="d:front">Front</button><button data-view="d:side">Side</button><button data-view="d:top">Top</button><span>Drag the empty space to rotate.</span></div>
+<canvas id="dStage" class="drag" tabindex="0" aria-label="Conductor between magnetic poles. In generator mode drag it, or use arrow keys."></canvas>
+<div class="read"><div id="dR1l">Velocity (up is +)<span id="dR1"></span></div><div id="dR2l">EMF e<span id="dR2"></span></div><div>Current direction<span id="dR3"></span></div></div>
+</div>
+<div class="panel">
+<div id="dGenC" class="row"><button data-move="up">Move up</button><button data-move="down">Move down</button><button data-move="side">Move along field</button><button data-move="stop">Stop</button></div>
+<div id="dMachC" hidden><div class="row"><button id="dSpin">Turn rotor slowly</button></div><label for="dTh">Rotor angle θ <b id="dThv"></b></label><input id="dTh" type="range" min="0" max="359" step="1" value="90"><div class="row" style="margin-top:10px"><span>Show hand at</span><button data-at="1">Conductor A</button><button data-at="-1">Conductor A′</button></div></div>
+<div id="dMotC" class="row" hidden><button data-cur="-1">Current in ⊗</button><button data-cur="1">Current out ⊙</button><button data-cur="0">Current off</button></div>
+<div id="dBW"><label for="dB">Flux density B <b id="dBv"></b></label><input id="dB" type="range" min="0.1" max="1.5" step="0.1" value="0.8">
+<label for="dL">Conductor length l <b id="dLv"></b></label><input id="dL" type="range" min="0.1" max="1" step="0.1" value="0.5">
+<div id="dSpW"><label for="dSp">Speed for the move buttons <b id="dSpv"></b></label><input id="dSp" type="range" min="0.2" max="2" step="0.1" value="1"></div>
+<div id="dIW" hidden><label for="dI">Current size I <b id="dIv"></b></label><input id="dI" type="range" min="1" max="20" step="1" value="10"></div>
+</div>
+<h3 style="margin-top:16px">Your hand in 3D</h3>
+<canvas id="dHand" style="height:230px" aria-label="Three mutually perpendicular arrows for thumb, first finger and second finger"></canvas>
+<p class="sub" id="dHandNote"></p>
+</div></div>
+<div class="why" id="dWhy"></div>
+<div class="panel full"><h2>From one conductor to a generator</h2>
+<ol class="steps">
+<li><div><b>Textbook picture:</b> the field stands still and the conductor moves. The thumb shows that motion.</div></li>
+<li><div><b>Real synchronous generator:</b> the stator conductor stands still and the rotor field moves. Only <i>relative</i> motion matters. If the rotor surface moves left past a conductor, point your thumb <b>right</b>, as if the conductor moved right through a still field.</div></li>
+<li><div><b>First finger:</b> field direction in the air gap. It leaves a rotor N pole going outward, and enters a rotor S pole going inward.</div></li>
+<li><div><b>Second finger:</b> EMF direction along the conductor. Under the N pole, conductor A is ⊙. At the same instant A′ is under the S pole and is ⊗.</div></li>
+<li><div><b>A and A′ are the two sides of one coil.</b> They are joined at the back, so “forward in A” and “backward in A′” are the same direction round the loop. Their voltages add.</div></li>
+<li><div><b>When load current flows,</b> use the left hand on conductor A. The force on this stator conductor points the same way the rotor surface moves. By action and reaction, the rotor is pushed the opposite way, against its rotation. The turbine must overcome this torque.</div></li></ol></div>
+<div class="panel full"><h2>Where the formulas come from</h2>
+<h3 style="margin-top:8px">e = B·l·v·sin θ</h3>
+<ol class="steps"><li><div>In a short time dt, a conductor of length l moving at speed v across the field sweeps an area.<span class="f">dA = l · v · dt</span></div></li>
+<li><div>The flux cut is flux density times that area.<span class="f">dΦ = B · dA = B · l · v · dt</span></div></li>
+<li><div>Faraday: EMF is the rate of cutting or linking flux.<span class="f">|e| = dΦ/dt = B · l · v</span></div></li>
+<li><div>If the motion makes an angle θ with the field, only v·sin θ crosses the field lines.<span class="f">|e| = B · l · v · sin θ</span>The right hand gives the direction. Here B is in tesla, l is the length inside the field in metres, and v is in m/s. This form needs B, l and the conductor to be mutually perpendicular.</div></li></ol>
+<h3 style="margin-top:12px">F = B·I·l·sin θ</h3>
+<p>Current is moving charge, and a magnetic field pushes moving charge. Adding the push over a length l carrying current I gives F = B·I·l·sin θ, where θ is now the angle between the conductor and the field. F is in newtons and I in amperes.</p>
+<h3 style="margin-top:12px">The two are linked by power</h3>
+<span class="f">mechanical power = F·v = (B·I·l)·v = (B·l·v)·I = e·I = electrical power</span>
+<p class="sub">This is for an ideal conductor at θ = 90°, with no losses.</p></div>
+<div class="two">
+<div class="panel"><h3>Live equation</h3><div class="eq" id="dEq"></div></div>
+<div class="panel"><h3>Which rule to use</h3><div class="scroll"><table><thead><tr><th></th><th>Right hand (generator)</th><th>Left hand (motor)</th></tr></thead><tbody>
+<tr><td>You know</td><td>Motion and field</td><td>Current and field</td></tr><tr><td>You find</td><td>Induced EMF or current</td><td>Force</td></tr><tr><td>Thumb</td><td>Motion of conductor</td><td>Force on conductor</td></tr><tr><td>First finger</td><td>Field, N to S</td><td>Field, N to S</td></tr><tr><td>Second finger</td><td>Induced current</td><td>Supplied current</td></tr><tr><td>Vector form</td><td>e = (v × B) · l</td><td>F = I (l × B)</td></tr></tbody></table></div>
+<p>Both act together in a loaded generator. The right hand gives the current. That current sits in the field, so the left hand gives a force on it, and that force <b>opposes the motion</b>. The turbine has to push against it, and this is how mechanical power becomes electrical power: F·v = e·i.</p></div></div>
+</section>
+
+<!-- 3 -->
+<section id="generator" hidden>
+<h2>Turn the rotor and the stator makes the waveform</h2>
+<p>The rotor is a DC electromagnet. The stator windings stay still while its field sweeps past them. Drag the rotor to turn it by hand.</p>
+<p><b style="color:var(--field)">Field lines</b> leave each N pole, cross the air gap, travel through the stator core, enter the neighbouring S pole and close through the rotor. They turn with the rotor.</p>
+<div class="panel" style="margin-top:10px"><b>Build the winding one part at a time</b>
+<div class="row" style="margin:8px 0 6px"><button data-build="1">1. Conductor A</button><button data-build="2">2. Add A′</button><button data-build="3">3. Join at back</button><button data-build="4">4. Terminals</button><button data-build="5">5. Add phase B</button><button data-build="6">6. Add phase C</button></div>
+<p id="gBuildText"></p></div>
+<div class="bench">
+<div class="panel">
+<div class="views"><span>View:</span><button data-view="g:3d">3D</button><button data-view="g:front">Front</button><button data-view="g:side">Side</button><button data-view="g:top">Top</button><span>Drag the empty space to rotate.</span></div>
+<canvas id="gStage" class="drag" tabindex="0" aria-label="Generator cross-section. Drag the rotor to turn it, or use arrow keys."></canvas>
+<div class="read"><div>Rotor angle, mechanical<span id="gTm"></span></div><div>Electrical angle θ<span id="gTe"></span></div><div>Frequency f<span id="gF"></span></div><div>Phase EMF, RMS<span id="gRms"></span></div></div>
+</div>
+<div class="panel">
+<div class="row"><button id="gRun">Run turbine</button><button id="gPause">Stop / turn by hand</button></div>
+<div class="row"><button id="gCore">Show stator core</button><button id="gFlow">Show direction dots</button><button id="gLines">Show field lines</button></div>
+<h3>Speed used in the calculation</h3>
+<div class="row" style="margin-top:6px"><button data-calc="set">Fixed speed</button><button data-calc="actual">Actual movement</button></div>
+<label for="gRpm">Fixed speed in rpm (type or use the buttons)</label>
+<div class="row" style="margin-top:4px"><input id="gRpm" type="number" min="0" max="3600" step="1" value="3000" style="width:7em;font:600 1rem var(--mono);padding:6px 8px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px"><button data-rpm="1500">1500</button><button data-rpm="3000">3000</button><button data-rpm="3600">3600</button></div>
+<p class="sub" id="gCalcNote"></p>
+<div class="row"><span>Poles</span><button data-pole="2">2</button><button data-pole="4">4</button></div>
+<div class="row"><span>Freeze at θ =</span><button data-ang="0">0°</button><button data-ang="90">90°</button><button data-ang="180">180°</button><button data-ang="270">270°</button></div>
+<label for="gN">Speed slider n <b id="gNv"></b></label><input id="gN" type="range" min="0" max="3600" step="1" value="3000">
+<label for="gI">Field current If (DC) <b id="gIv"></b></label><input id="gI" type="range" min="0" max="10" step="0.5" value="8">
+<label for="gA">Rotor angle <b id="gAv"></b></label><input id="gA" type="range" min="0" max="359" step="1" value="0">
+<h3 style="margin-top:16px">Phasors</h3>
+<canvas id="gPhasor" style="height:230px" aria-label="Rotating phasor diagram"></canvas>
+<p class="sub">The height of each voltage phasor is its instantaneous value. The dashed flux linkage phasor λa leads Ea by 90°.</p>
+</div></div>
+<div class="why" id="gWhy"></div>
+<div class="panel full"><h2>Right-hand rule on the stator conductor</h2>
+<div class="row" style="margin-top:8px"><button id="gRhr">Show arrows on the model</button><span>Conductor:</span><button data-cond="0,1">A</button><button data-cond="0,-1">A′</button><button data-cond="1,1">B</button><button data-cond="1,-1">B′</button><button data-cond="2,1">C</button><button data-cond="2,-1">C′</button></div>
+<div class="two" style="margin-top:0"><div><canvas id="gHand" style="max-width:420px" aria-label="Right hand in 3D showing motion, field and current at the selected conductor"></canvas></div>
+<div><ol class="steps">
+<li><div><b>Thumb: motion of the conductor relative to the field.</b> The conductor is fixed, so this is opposite to the rotor surface passing it.<br><span class="tag" id="gh1"></span></div></li>
+<li><div><b>First finger: field at that conductor.</b> Outward from an N pole, inward to an S pole.<br><span class="tag" id="gh2"></span></div></li>
+<li><div><b>Second finger: EMF direction,</b> and the current direction if the load circuit lets it flow in phase with the EMF.<br><span class="tag" id="gh3"></span></div></li></ol>
+<p class="sub">The hand turns with the model above, so rotate the model to see it from another side. For slow study, freeze at 90°, then 270°, and watch the first and second fingers reverse while the thumb stays the same. For B and C, drag the rotor to see their own peak positions.</p></div></div></div>
+<div class="panel" style="margin-top:14px"><h3 id="gScopeT">Waveforms</h3><canvas id="gScope" style="height:360px"></canvas></div>
+<div class="panel full"><h2>How DC reaches the rotor: excitation</h2>
+<div class="row" style="margin-top:8px"><button data-exc="slip">Slip rings and brushes</button><button data-exc="brushless">Brushless</button></div>
+<p class="sub">This choice also changes the shaft end of the generator model above. Drag the view below to rotate it. Moving dots show the path of the power: <b style="color:var(--copper)">copper = DC</b>, <b style="color:var(--field)">purple = AC</b>.</p>
+<canvas id="xStage" class="drag" aria-label="3D view of the selected excitation system"></canvas>
+<ol class="steps" id="xSteps"></ol>
+<div class="scroll" style="margin-top:12px"><table><thead><tr><th></th><th>Slip rings and brushes (static excitation)</th><th>Brushless excitation</th></tr></thead><tbody>
+<tr><td>Path of DC into the main field</td><td>Stationary rectifier → brushes → slip rings → field</td><td>Rotating exciter armature → rotating diodes → field</td></tr>
+<tr><td>Sliding electrical contact for the field</td><td>Yes</td><td>No</td></tr>
+<tr><td>What the AVR controls</td><td>Main field voltage and current, through the thyristor rectifier</td><td>The small current in the stationary exciter field</td></tr>
+<tr><td>Response</td><td>Fast</td><td>Usually slower, because the exciter's own field adds a time delay</td></tr>
+<tr><td>Maintenance</td><td>Brush wear, carbon dust and slip ring surface need attention</td><td>No brush or slip ring upkeep</td></tr>
+<tr><td>Measuring and protecting the rotor circuit</td><td>Field circuit is accessible through the brushes</td><td>Harder to access; needs special arrangements for rotor earth fault and diode failure detection</td></tr></tbody></table></div>
+<p class="sub">These are typical arrangements. Other excitation designs exist. The drawing shows the order of the parts, not their real shape or size.</p></div>
+<div class="panel full"><h2>What A and A′ mean</h2>
+<p><b>A and A′ are not two windings.</b> They are the two long sides of the same coil, lying in two stator slots. For 2 poles the slots are 180° apart. A is one side and A′ is the other, return side. The prime (′) is only a label.</p>
+<p>The long sides inside the core are the <b>active conductors</b>, where the voltage is induced. The curved <b>end connection</b> at the back joins them; in this ideal model it induces nothing. The two front ends are the coil terminals, <b>A1</b> and <b>A2</b>.</p>
+<h3 style="margin-top:12px">Direction in the positive half cycle (e<sub>a</sub> is +)</h3>
+<span class="f">A2 → into A′ → A′ goes to the back ⊗ → back connection → A comes to the front ⊙ → A1</span>
+<p>The EMF drives this way, so A1 is the + terminal. If a load is connected between A1 and A2, current leaves A1, passes through the load and returns to A2. In the negative half cycle every arrow reverses and A2 is the + terminal.</p>
+<h3 style="margin-top:12px">Why two opposite directions still add</h3>
+<p>A runs one way along the machine and A′ the opposite way, but you travel along them in opposite directions as you go round the coil. If each side of one turn gives E volts, the turn gives E + E = 2E. With N turns it gives 2NE.</p>
+<div class="scroll"><table><thead><tr><th>Phase</th><th>⊙ side when its EMF is +</th><th>⊗ return side</th><th>Coil magnetic axis</th></tr></thead><tbody id="gTable"></tbody></table></div>
+<p class="sub">Angles are in mechanical degrees, anticlockwise from the right, seen from the front. The coil's magnetic axis is perpendicular to the plane of a 2-pole coil. In a star-connected machine the ends A2, B2 and C2 are joined to form the neutral.</p></div>
+<div class="panel full"><h2>The generator formula, step by step</h2>
+<ol class="steps">
+<li><div><b>Flux linkage depends on rotor angle.</b> When the rotor N pole lines up with the coil axis (θ = 0°), the coil links the most flux. At 90° the net linked flux is zero. At 180° it is maximum in reverse. With sinusoidally spread flux, this is a cosine.<span class="f">λa = N · Φ · cos θ</span></div></li>
+<li><div><b>The rotor turns steadily,</b> so the angle grows with time.<span class="f">θ = ω · t, where ω = 2πf (electrical rad/s)</span></div></li>
+<li><div><b>Apply Faraday's law.</b><span class="f">ea = −dλa/dt = −N·Φ·d(cos ωt)/dt</span></div></li>
+<li><div><b>Two minus signs.</b> One is Lenz's minus. The other comes from differentiating cosine, d(cos ωt)/dt = −ω·sin ωt. They cancel.<span class="f">ea = +N · Φ · ω · sin θ</span>This is why e<sub>a</sub> is positive from 0° to 180° and negative from 180° to 360°.</div></li>
+<li><div><b>Peak and RMS.</b> sin θ is at most 1.<span class="f">Em = N·Φ·ω = 2π·f·N·Φ</span><span class="f">E rms = Em/√2 = 4.443·f·N·Φ</span>A real winding is spread over several slots and may be short-pitched, so multiply by the winding factor k<sub>w</sub>, which is less than 1.</div></li>
+<li><div><b>Frequency.</b> Each pole pair passing a coil gives one cycle. There are P/2 pole pairs and n/60 revolutions per second.<span class="f">f = (P/2)·(n/60) = P·n/120</span></div></li>
+<li><div><b>Three phases.</b> Coil B is placed 120 electrical degrees ahead of A in the direction of rotation, so the pole reaches it later. C is 120° after B.<span class="f">eb = Em·sin(θ − 120°), ec = Em·sin(θ − 240°)</span></div></li>
+<li><div><b>Same answer from B·l·v</b> (2 poles). Conductor A sees B = Bm·sin θ. The coil has 2N active conductors, each of length l, at radius r, with speed v = ω·r relative to the field. Flux per pole is Φ = 2·Bm·l·r.<span class="f">e = 2N·B·l·v = 2N·(Bm sin θ)·l·(ω r) = N·Φ·ω·sin θ</span></div></li></ol></div>
+<div class="two">
+<div class="panel"><h3>Equations, with your values</h3><div class="eq" id="gEq"></div></div>
+<div class="panel"><h3>Try this</h3><ol>
+<li>Freeze at 0°. The N pole faces along the phase A axis. Flux linkage is maximum and e<sub>a</sub> is zero.</li>
+<li>With <b>Fixed speed</b> selected, freeze at 90°. You see the instant a rotating machine passes this angle, so e<sub>a</sub> is at its positive peak. Switch to <b>Actual movement</b> and it reads 0 V, because a rotor that really stands still induces nothing.</li>
+<li>Raise the speed. Frequency and voltage both rise.</li>
+<li>Raise the field current. Voltage rises but frequency does not. This is the basis of AVR voltage control, while the governor controls speed and active power.</li>
+<li>Select 4 poles at 1500 rpm. You get 50 Hz again, with two electrical cycles per revolution.</li>
+<li>Press build step 6. R, Y and B reach their positive peaks 120 electrical degrees apart, and their sum is zero.</li></ol>
+<p class="sub">Model: ideal machine on no load, sinusoidal air-gap flux, linear magnetics (flux per pole = 0.012 Wb per ampere of field current), 100 series turns per phase, winding factor k<sub>w</sub> = 1. Each phase is drawn as one concentrated coil per pole pair; the single drawn loop stands for all its turns. Slots, rotor shape and air gap are not to scale. The same flux per pole and turns are kept for 2 and 4 poles. The ⊙ and ⊗ marks show EMF direction; current flows only when a load is connected. A = R phase, B = Y phase, C = B (blue) phase. The animation runs 200 times slower than real time.</p></div></div>
+</section>
+</div>
+
+<script>
+const $=id=>document.getElementById(id), PI=Math.PI, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let C={};
+function colors(){const s=getComputedStyle(document.documentElement);for(const k of ['panel','fg','muted','line','accent','field','copper','north','south','ph-r','ph-y','ph-b','steel'])C[k]=s.getPropertyValue('--'+k).trim()}
+function fit(cv,W,H){const cw=cv.clientWidth||600,d=window.devicePixelRatio||1,ch=W?cw*H/W:cv.clientHeight;const pw=Math.round(cw*d),ph=Math.round(ch*d);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}const g=cv.getContext('2d');const s=W?pw/W:d;g.setTransform(s,0,0,s,0,0);g.clearRect(0,0,W||cw,H||ch);return{g,w:W||cw,h:H||ch,k:W?clamp(W/cw,1,1.6):1}}
+function line(g,x1,y1,x2,y2,c,w=2,dash){g.strokeStyle=c;g.lineWidth=w;g.setLineDash(dash||[]);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([])}
+function head(g,x,y,a,c,s=10){g.fillStyle=c;g.beginPath();g.moveTo(x,y);g.lineTo(x-s*Math.cos(a-.45),y-s*Math.sin(a-.45));g.lineTo(x-s*Math.cos(a+.45),y-s*Math.sin(a+.45));g.fill()}
+function arrow(g,x1,y1,x2,y2,c,w=3,dash){if(Math.hypot(x2-x1,y2-y1)<3)return;line(g,x1,y1,x2,y2,c,w,dash);head(g,x2,y2,Math.atan2(y2-y1,x2-x1),c,6+w*2)}
+function text(g,t,x,y,c,s=14,al='center',wt=500){g.fillStyle=c;g.font=`${wt} ${s}px Barlow, sans-serif`;g.textAlign=al;g.textBaseline='middle';g.fillText(t,x,y)}
+function disc(g,x,y,r,fill,stroke,w=2){g.beginPath();g.arc(x,y,r,0,2*PI);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=w;g.stroke()}}
+function dotCross(g,x,y,r,val,c){disc(g,x,y,r,C.panel,c,3);if(Math.abs(val)<.04){text(g,'0',x,y+1,C.muted,r);return}const m=r*(.25+.5*Math.min(1,Math.abs(val)));if(val>0)disc(g,x,y,m*.55,c);else{line(g,x-m*.7,y-m*.7,x+m*.7,y+m*.7,c,3.5);line(g,x+m*.7,y-m*.7,x-m*.7,y+m*.7,c,3.5)}}
+const sg=(x,d=2)=>{const s=Math.abs(x).toFixed(d);return(+s===0?' ':x>0?'+':'−')+s};
+function put(el,v){el=$(el);if(el.textContent!==v)el.textContent=v}
+function html(el,v){el=$(el);if(el._v!==v){el._v=v;el.innerHTML=v}}
+function press(sel,fn){document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',fn(b)))}
+function graph(g,x,y,w,h,label,max,series,span){line(g,x,y+h/2,x+w,y+h/2,C.line,1);g.strokeStyle=C.line;g.lineWidth=1;g.strokeRect(x,y,w,h);text(g,label,x+6,y+11,C.muted,13,'left',600);
+ text(g,'+'+max,x+w-5,y+11,C.muted,12,'right');text(g,'−'+max,x+w-5,y+h-10,C.muted,12,'right');
+ g.save();g.beginPath();g.rect(x,y,w,h);g.clip();for(const s of series){g.strokeStyle=s.c;g.lineWidth=2.5;g.beginPath();s.pts.forEach((p,i)=>{const px=x+p[0]/span*w,py=y+h/2-p[1]/s.max*(h/2-4);i?g.lineTo(px,py):g.moveTo(px,py)});g.stroke()}g.restore()}
+const nice=v=>{const p=Math.pow(10,Math.floor(Math.log10(v||1)));return +([1,2,5,10].find(m=>m*p>=v)*p).toPrecision(2)};
+
+
+/* ---------- small 3D engine: x right, y up, z toward the front ---------- */
+const CAM={x:{yaw:.32,pitch:.3},f:{yaw:.42,pitch:.33},d:{yaw:.5,pitch:.34},g:{yaw:.62,pitch:.36}};
+const VIEW={'3d':null,front:[0,0],side:[1.2,.1],top:[0,1.35]};
+const HOME={f:[.42,.33],d:[.5,.34],g:[.62,.36]};
+function rgb(h){h=h.replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))}
+function S3(g,cam,cx,cy,sc){
+ const cyw=Math.cos(cam.yaw),syw=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch),items=[],top=[];
+ const rot=v=>{const x=cyw*v[0]-syw*v[2],z=syw*v[0]+cyw*v[2];return[x,cp*v[1]-sp*z,sp*v[1]+cp*z]};
+ const P=v=>{const r=rot(v),k=30/(30-r[2]);return[cx+r[0]*sc*k,cy-r[1]*sc*k,r[2]]};
+ const api={P,
+  poly(pts,col,al=1,edge){const q=pts.map(P),a=rot(sub3(pts[1],pts[0])),b=rot(sub3(pts[2],pts[0])),n=norm(cross(a,b));
+   const li=.62+.38*Math.abs(n[0]*-.35+n[1]*.5+n[2]*.79),c=rgb(col).map(x=>Math.round(x*li));
+   items.push({d:q.reduce((s,p)=>s+p[2],0)/q.length,draw(){g.globalAlpha=al;g.beginPath();q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=`rgb(${c})`;g.fill();g.lineWidth=.8;g.strokeStyle=edge||`rgb(${c})`;if(al===1||edge)g.stroke();g.globalAlpha=1}})},
+  path(pts,col,w=3,al=1,dash){for(let i=1;i<pts.length;i++){const a=P(pts[i-1]),b=P(pts[i]);items.push({d:(a[2]+b[2])/2,draw(){g.globalAlpha=al;g.lineCap='round';line(g,a[0],a[1],b[0],b[1],col,w,dash);g.lineCap='butt';g.globalAlpha=1}})}},
+  dot(p,r,col){const a=P(p);items.push({d:a[2]+.05,draw(){disc(g,a[0],a[1],r,col)}})},
+  cone(a,b,col,s=11){const p=P(a),q=P(b);if(Math.hypot(q[0]-p[0],q[1]-p[1])<1)return;items.push({d:q[2]+.08,draw(){head(g,q[0],q[1],Math.atan2(q[1]-p[1],q[0]-p[0]),col,s)}})},
+  arrow(a,b,col,w=4,label,dash){top.push(()=>{const p=P(a),q=P(b);arrow(g,p[0],p[1],q[0],q[1],col,w,dash);if(label){const an=Math.atan2(q[1]-p[1],q[0]-p[0]);tag(g,label,q[0]+22*Math.cos(an),q[1]+18*Math.sin(an),col)}})},
+  label(p,t,col,dx=0,dy=0){top.push(()=>{const q=P(p);tag(g,t,q[0]+dx,q[1]+dy,col)})},
+  mark(p,val,col,r=14){top.push(()=>{const q=P(p);dotCross(g,q[0],q[1],r,val,col)})},
+  flush(){items.sort((a,b)=>a.d-b.d).forEach(i=>i.draw());top.forEach(f=>f())}};
+ return api}
+const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>{const m=Math.hypot(...a)||1;return mul(a,1/m)};
+function tag(g,t,x,y,col){const fs=g.fs||15;g.font=`600 ${fs}px Barlow, sans-serif`;const w=g.measureText(t).width+8;x=clamp(x,w/2,720-w/2);g.globalAlpha=.86;g.fillStyle=C.panel;g.fillRect(x-w/2,y-fs*.65,w,fs*1.3);g.globalAlpha=1;text(g,t,x,y+1,col,fs,'center',600)}
+function box(S,x0,x1,y0,y1,z0,z1,col,al=1){const v=(i,j,k)=>[i?x1:x0,j?y1:y0,k?z1:z0];
+ for(const f of [[[0,0,0],[0,1,0],[0,1,1],[0,0,1]],[[1,0,0],[1,1,0],[1,1,1],[1,0,1]],[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],[[0,1,0],[1,1,0],[1,1,1],[0,1,1]],[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],[[0,0,1],[1,0,1],[1,1,1],[0,1,1]]])S.poly(f.map(c=>v(...c)),col,al)}
+function prism(S,prof,z0,z1,col,al=1,slices=3){const n=prof.length;for(let s=0;s<slices;s++){const a=z0+(z1-z0)*s/slices,b=z0+(z1-z0)*(s+1)/slices;
+  for(let i=0;i<n;i++){const p=prof[i],q=prof[(i+1)%n];S.poly([[p[0],p[1],a],[q[0],q[1],a],[q[0],q[1],b],[p[0],p[1],b]],col,al)}}
+ for(const z of [z0,z1])S.poly(prof.map(p=>[p[0],p[1],z]),col,al)}
+const polar=(r,t,z=0)=>[r*Math.cos(t),r*Math.sin(t),z];
+function rotor(S,th,poles,len,strength){const p=poles/2;
+ S.path([[0,0,-len/2-.9],[0,0,len/2+1.3]],C.muted,9);
+ for(let j=0;j<poles;j++){const t=th+j*PI/p,N=j%2===0,half=p===1?.62:.4,pr=[polar(.2,t-1.1/p),polar(.85,t-half*.45),polar(1.05,t-half)];
+  for(let i=0;i<=6;i++)pr.push(polar(1.5,t-half+2*half*i/6));pr.push(polar(1.05,t+half),polar(.85,t+half*.45),polar(.2,t+1.1/p));
+  prism(S,pr.map(v=>[v[0],v[1]]),-len/2,len/2,N?C.north:C.south,.45+.55*strength,4);
+  /* field coil wound round the pole body */
+  const side=(sgn,z)=>polar(.72,t+sgn*(p===1?.34:.24),z),z=len/2+.04;S.path([side(1,-z),side(1,z),side(-1,z),side(-1,-z),side(1,-z)],C.copper,4);
+  S.label(polar(1.18,t,len/2+.06),N?'N':'S',N?C.north:C.south)}}
+
+/* ---------- 1 Faraday ---------- */
+const F={x:-.17,prev:-.17,v:0,pol:1,auto:!calm,phase:0,drag:false,off:0,hist:[],t:0};
+F.phase=Math.asin(-.17/.2);
+const Lm=.10,a=.04,PX=1400,CX=360,CY=170;
+const term=u=>u/Math.hypot(u,a), dterm=u=>a*a/Math.pow(u*u+a*a,1.5);
+const flux=(x,m,p)=>p*m/2*(term(x+Lm/2)-term(x-Lm/2));
+const dflux=(x,m,p)=>p*m/2*(dterm(x+Lm/2)-dterm(x-Lm/2));
+function stepF(dt){F.t+=dt;
+ if(F.demo&&!F.drag){const d=F.demo,u=.1*+$('fS').value;F.x+=d*u*dt;if(d>0?F.x>-.045:F.x<-.135){F.x=d>0?-.135:-.045;F.prev=F.x-d*u*dt}}
+ else if(F.auto&&!F.drag){F.phase+=dt*2*+$('fS').value;F.x=.2*Math.sin(F.phase)}
+ const raw=clamp((F.x-F.prev)/dt,-3,3);F.prev=F.x;F.v+=(raw-F.v)*Math.min(1,dt*18);if(Math.abs(F.v)<.002)F.v=0;
+ const N=+$('fN').value,m=+$('fM').value,phi=flux(F.x,m,F.pol),dp=dflux(F.x,m,F.pol),dpdt=dp*F.v,e=-N*dpdt/1000;
+ F.now={N,m,phi,dp,dpdt,e};F.hist.push([F.t,phi,e]);while(F.hist.length&&F.t-F.hist[0][0]>6)F.hist.shift()}
+function drawF(){const {N,m,phi,dp,dpdt,e}=F.now,{g,k}=fit($('fStage'),720,420);
+ g.fs=14*k;const S=S3(g,CAM.f,360,200,70);F.S=S;
+ const mx=F.x*20,on=Math.abs(e)>.006,I=clamp(e/1.5,-1,1),turns=Math.round(4+N/140),R=1.15,half=1.1;
+ const helix=[];for(let i=0;i<=turns*28;i++){const t=i/28*2*PI;helix.push([-half+2*half*i/(turns*28),R*Math.cos(t),R*Math.sin(t)])}
+ S.path(helix,C.copper,4.5);
+ for(let i=0;i<8;i++){const x0=mx-1+i*.25;box(S,x0,x0+.25,-.34,.34,-.34,.34,(i<4)===(F.pol>0)?C.south:C.north)}
+ S.label([mx-.65,0,.36],F.pol>0?'S':'N',(F.pol>0)?C.south:C.north);S.label([mx+.65,0,.36],F.pol>0?'N':'S',F.pol>0?C.north:C.south);
+ for(const ang of [0,PI/2,PI,3*PI/2])for(const h of [1.1,1.75]){const pts=[];for(let i=0;i<=24;i++){const u=i/24,b=Math.sin(PI*u),r=.2+h*b,x=mx+1*Math.cos(PI*u)+h*.55*Math.sin(2*PI*u);pts.push([x,r*Math.cos(ang),r*Math.sin(ang)])}
+  S.path(pts,C.muted,1.2,.2+.3*m);if(F.pol>0)S.cone(pts[11],pts[13],C.muted,9);else S.cone(pts[13],pts[11],C.muted,9)}
+ /* reference axis */
+ S.path([[-4.6,0,0],[4.6,0,0]],C.fg,1,.5,[5,6]);S.cone([4.2,0,0],[4.7,0,0],C.fg,11);S.label([4.7,0,0],'+ axis',C.fg,-6,18);
+ if(on){const d=e>0?1:-1;for(let i=0;i<turns;i++){const x=-half+2*half*(i+.12)/turns;S.cone([x,.55*d,R],[x,-.45*d,R],C.fg,15)}
+  S.label([-half-.15,-1.55,0],'coil end '+(e>0?'S':'N'),e>0?C.south:C.north);S.label([half+.15,-1.55,0],'coil end '+(e>0?'N':'S'),e>0?C.north:C.south)}
+ const bar=(y,val,full,col,name)=>{if(Math.abs(val/full)<.01)return;const L=Math.sign(val)*(1+.9*Math.min(1,Math.abs(val/full)));S.arrow([-L/2,y,0],[L/2,y,0],col,5,name)};
+ bar(2.55,phi,m,C.copper,'Φ');bar(2.05,dpdt,3,C.accent,'dΦ/dt');bar(1.55,e,.8,C.fg,'coil flux');
+ if(Math.abs(F.v)>.02)S.arrow([mx,-.75,.5],[mx+clamp(F.v*5,-1.8,1.8),-.75,.5],C.accent,4,'v');
+ /* meter */
+ S.flush();const gx=90,gy=360;[[-half,-34],[half,34]].forEach(([x,o])=>{const q=S.P([x,R,0]),y=o<0?398:412;g.beginPath();g.moveTo(q[0],q[1]);g.lineTo(q[0],y);g.lineTo(gx+o,y);g.lineTo(gx+o,gy+34);g.strokeStyle=C.copper;g.lineWidth=2.5;g.stroke()});
+ disc(g,gx,gy,50,C.panel,C.fg,2);for(let i=-2;i<=2;i++){const t=-PI/2+i*.45;line(g,gx+39*Math.cos(t),gy+39*Math.sin(t),gx+47*Math.cos(t),gy+47*Math.sin(t),C.muted,2)}
+ const t=-PI/2+I*.95;arrow(g,gx,gy+10,gx+44*Math.cos(t),gy+10+44*Math.sin(t),C.accent,3);text(g,'−',gx-25,gy+24,C.fg,18);text(g,'+',gx+25,gy+24,C.fg,18);text(g,'meter',gx+80,gy+20,C.muted,13*k);
+ const dirw=x=>x>0?'right (+)':'left (−)',tiny=Math.abs(dpdt)<.03;
+ put('s2',Math.abs(phi)<.005?'Φ is almost zero: the magnet is far away.':`Now: Φ = ${sg(phi,3)} mWb, pointing ${dirw(phi)}.`);
+ put('s3',tiny?'Now: Φ is not changing, so dΦ/dt ≈ 0.':`Now: dΦ/dt = ${sg(dpdt)} mWb/s, a change toward the ${dirw(dpdt)}.`);
+ put('s4',tiny?'Now: nothing to oppose, so no induced flux.':`Now: the coil's flux points ${dirw(-dpdt)}.`);
+ put('s5',tiny?'Now: e = 0.':`Now: ${-dpdt>0?'fingers curl the positive way (front side down), so e is +':'fingers curl the opposite way (front side up), so e is −'}. e = ${sg(e,3)} V.`);
+ put('fX',sg(F.x*100,1)+' cm');put('fV',sg(F.v)+' m/s');put('fPhi',sg(phi,3)+' mWb');put('fE',sg(e,3)+' V');
+ put('fq1',sg(dp,2));put('fq2',sg(F.v,2));put('fq3',sg(dpdt,2));put('fq4',String(N));put('fq5',sg(dpdt,2));put('fq6',sg(e,3));
+ put('fNv',String(N));put('fMv',m.toFixed(1)+' mWb');put('fSv',(+$('fS').value).toFixed(1)+' ×');
+ let why;
+ if(!on)why=Math.abs(F.v)<.02?`<b>No change, no voltage.</b> Flux through the coil is ${sg(phi,3)} mWb, but it is not changing, so e = 0.`:`<b>e is close to zero.</b> The magnet is moving, but here the flux hardly changes with position (dΦ/dx ≈ 0). This happens at the centre and far from the coil.`;
+ else{const grow=phi*dpdt>0,rep=F.x*F.v<0;why=`<b>Flux through the coil is ${grow?'growing':'shrinking'}</b> (pointing ${phi>0?'right':'left'}), so e is <b>${e>0?'positive':'negative'}</b>. The coil's own field opposes this change: its left end becomes <b>${e>0?'S':'N'}</b> and its right end <b>${e>0?'N':'S'}</b>. The coil ${rep?'repels the approaching magnet':'attracts the departing magnet'}, so you must do work to move it. Arrows on the coil show current on the side facing you.`}
+ html('fWhy',why);
+ const s=fit($('fScope')),t0=F.t-6,eMax=nice(Math.max(.5,...F.hist.map(p=>Math.abs(p[2]))));
+ graph(s.g,0,4,s.w,142,'Flux Φ (mWb)',m.toFixed(1),[{c:C.copper,max:m,pts:F.hist.map(p=>[p[0]-t0,p[1]])}],6);
+ graph(s.g,0,154,s.w,142,'EMF e (V)',eMax,[{c:C.accent,max:eMax,pts:F.hist.map(p=>[p[0]-t0,p[2]])}],6);
+ press('#fAuto',()=>F.auto);press('#fPause',()=>F.paused);press('[data-case]',b=>b.dataset.case===F.pol+','+F.demo)}
+
+/* ---------- Lenz stage-by-stage view ---------- */
+const LZ={pol:1,dir:1,step:1,t:calm?1.8:0,hold:calm,play:false,pt:0,flow:0};
+function lzInfo(){const {pol,dir}=LZ,ch=pol*dir,es=-ch;return{pol,dir,ch,es,fluxDir:pol>0?'right':'left',chDir:ch>0?'right':'left',ownDir:es>0?'right':'left',front:es>0?'down':'up',left:es>0?'S':'N',right:es>0?'N':'S',turn:es>0?'clockwise':'anticlockwise',P:pol>0?'N':'S',enter:dir>0}}
+function stepLZ(dt){if(!LZ.hold)LZ.t=(LZ.t+dt)%4.2;if(!calm)LZ.flow+=dt;if(LZ.play){LZ.pt+=dt;if(LZ.pt>4.5){LZ.pt=0;if(LZ.step<5)LZ.step++;else LZ.play=false}}}
+function drawLZ(){const n=lzInfo(),st=LZ.step,u=clamp(LZ.t/3.6,0,1),near=n.enter?u:1-u;
+ {const {g,k}=fit($('lzSide'),720,440),fs=15*k,cy=200,cx=480,R=95,mx=95+near*150,mw=150;
+  const ring=front=>{for(let i=0;i<6;i++){const x=cx-75+i*30;g.strokeStyle=C.copper;g.lineWidth=6;g.globalAlpha=front?1:.4;g.beginPath();g.ellipse(x,cy,24,R,0,front?-PI/2:PI/2,front?PI/2:3*PI/2);g.stroke()}g.globalAlpha=1};
+  ring(false);
+  /* flux of the magnet through the coil: more lines when the magnet is nearer */
+  const lines=1+Math.round(near*4);
+  if(st>=2){const ys=[0,-24,24,-48,48];for(let i=0;i<lines;i++){const y=cy+ys[i],a=n.pol>0?[mx+mw/2+4,630]:[630,mx+mw/2+4];arrow(g,a[0],y,a[1],y,C.field,2.5)}}
+  g.fillStyle=n.pol>0?C.south:C.north;g.fillRect(mx-mw/2,cy-32,mw/2,64);g.fillStyle=n.pol>0?C.north:C.south;g.fillRect(mx,cy-32,mw/2,64);
+  text(g,n.pol>0?'S':'N',mx-mw/4,cy,C.panel,28,'center',600);text(g,n.P,mx+mw/4,cy,C.panel,28,'center',600);
+  ring(true);
+  arrow(g,mx-n.dir*45,cy-62,mx+n.dir*45,cy-62,C.accent,6);text(g,n.enter?'magnet enters':'magnet leaves',mx,cy-88,C.accent,fs,'center',600);
+  if(st>=3){for(const x of [cx-45,cx+15,cx+75]){const d=n.es>0?1:-1;head(g,x+9,cy+d*20,d*PI/2,C.fg,26)}
+   if(st>=4&&!LZ.hold||st>=4){for(let i=0;i<6;i++){const x=cx-75+i*30;for(let q=0;q<3;q++){const w=(((LZ.flow*.45+q/3)%1)+1)%1,th=n.es>0?-PI/2+PI*w:PI/2-PI*w;disc(g,x+24*Math.cos(th),cy+R*Math.sin(th),5,C.fg)}}}}
+  /* meter */
+  const gy=385;line(g,cx-75,cy+R,cx-75,gy,C.copper,3);line(g,cx-75,gy,cx-45,gy,C.copper,3);line(g,cx+75,cy+R,cx+75,gy,C.copper,3);line(g,cx+75,gy,cx+45,gy,C.copper,3);
+  disc(g,cx,gy,45,C.panel,C.fg,2);const t=-PI/2+(st>=3?n.es*.8:0);arrow(g,cx,gy+8,cx+38*Math.cos(t),gy+8+38*Math.sin(t),C.accent,3);text(g,'−',cx-23,gy+22,C.fg,20);text(g,'+',cx+23,gy+22,C.fg,20);
+  if(st>=3)text(g,'EMF e is '+(n.es>0?'positive (+)':'negative (−)'),cx-70,gy+5,C.fg,fs,'right',600);
+  if(st>=2){text(g,`magnet's flux Φ points ${n.fluxDir}`,360,22,C.field,fs,'center',600);text(g,`lines through coil: ${n.enter?'increasing':'decreasing'}`,360,46,C.field,fs,'center',600);
+   arrow(g,360-n.ch*65,72,360+n.ch*65,72,C.accent,5);text(g,'change in flux',360+(n.ch>0?80:-80),72,C.accent,fs,n.ch>0?'left':'right',600)}
+  if(st>=5){const y=cy+R+25;arrow(g,cx-n.es*100,y,cx+n.es*100,y,C.fg,9);text(g,"coil's own flux",cx+175,y+24,C.fg,fs,'center',600);
+   for(const [p,x] of [[n.left,cx-125],[n.right,cx+135]]){disc(g,x,cy-R-5,22,p==='N'?C.north:C.south);text(g,p,x,cy-R-4,C.panel,24,'center',600)}
+   const fx=n.enter?-1:1;arrow(g,mx-fx*40,cy+62,mx+fx*40,cy+62,C.north,6);text(g,n.enter?'force: pushed back':'force: pulled back',mx,cy+90,C.north,fs,'center',600)}
+  text(g,'front of coil',cx+112,cy+R-22,C.muted,13*k,'left')}
+ {const {g,k}=fit($('lzFace'),360,440),cx=180,cy=210,R=105;g.canvas.style.opacity=1;
+  text(g,'Coil end, seen from',cx,25,C.fg,16*k,'center',600);text(g,'the magnet side',cx,25+22*k,C.fg,16*k,'center',600);
+  disc(g,cx,cy,R,null,C.copper,12);
+  if(st>=3){const d=n.es>0?1:-1;for(let i=0;i<4;i++){const th=i*PI/2+(calm?0:LZ.flow*.8*d*(st>=4?1:0));head(g,cx+R*Math.cos(th)-d*Math.sin(th)*14,cy+R*Math.sin(th)+d*Math.cos(th)*14,th+d*PI/2,C.fg,28)}
+   text(g,(st>=4?'current: ':'EMF pushes: ')+n.turn,cx,365,C.fg,17*k,'center',600)}
+  else text(g,'nothing shown yet',cx,365,C.muted,15*k);
+  if(st>=5){disc(g,cx,cy,50,n.left==='N'?C.north:C.south);text(g,n.left,cx,cy+2,C.panel,52,'center',600);text(g,'this end acts as '+n.left,cx,400,n.left==='N'?C.north:C.south,17*k,'center',600)}
+  text(g,'right side here = front of coil',cx,426,C.muted,12*k)}
+ const steps=[['1. Magnet moves',`${n.P} pole ${n.enter?'enters':'leaves'}`],['2. Flux changes',`Φ ${n.fluxDir}, ${n.enter?'growing':'shrinking'}`],['3. EMF induced',`e is ${n.es>0?'+':'−'}`],['4. Current flows',`${n.turn} at this end`],['5. Coil opposes',`own flux ${n.ownDir}, left end ${n.left}`]];
+ const key=LZ.pol+','+LZ.dir+','+st;if($('lzChain')._k!==key){$('lzChain')._k=key;$('lzChain').innerHTML=steps.map((x,i)=>`<button data-st="${i+1}" data-on="${i<st?1:0}" aria-pressed="${i+1===st}"><b>${x[0]}</b>${i<st?x[1]:'?'}</button>`).join('')}
+ const why=[`<b>Stage 1.</b> The ${n.P} pole faces the coil and ${n.enter?'moves toward it':'moves away from it'}. Nothing else is shown yet. Ask: what happens to the flux through the coil?`,
+ `<b>Stage 2.</b> The magnet's flux through the coil points <b>${n.fluxDir}</b> (${n.pol>0?'out of an N pole':'into an S pole'}). Because the magnet is ${n.enter?'coming closer, <b>more</b> lines pass through':'going away, <b>fewer</b> lines pass through'}. So the change in flux points <b>${n.chDir}</b>.${n.enter?'':' The change is opposite to the flux itself, because the flux is getting smaller.'}`,
+ `<b>Stage 3.</b> The changing flux induces an EMF around every turn. It pushes <b>${n.front}ward on the front side</b> of the coil, which is <b>${n.turn}</b> seen from the magnet side. In this lab that is <b>${n.es>0?'positive':'negative'}</b> e.`,
+ `<b>Stage 4.</b> The circuit is closed through the meter, so the EMF drives current in that direction: <b>${n.turn}</b> seen from the magnet side. The moving dots show conventional current.`,
+ `<b>Stage 5.</b> The current makes the coil an electromagnet. Its own flux points <b>${n.ownDir}</b>, <b>against the change</b> (${n.chDir})${n.enter?'. This is also against the magnet\'s flux':'. This is the same way as the magnet\'s flux, trying to stop it from falling'}. The left end acts as <b>${n.left}</b>, so it <b>${n.enter?'repels':'attracts'}</b> the magnet and opposes its motion.`];
+ html('lzWhy',why[st-1]);
+ press('[data-lz]',b=>b.dataset.lz===LZ.pol+','+LZ.dir);press('#lzPlay',()=>LZ.play);press('#lzHold',()=>LZ.hold)}
+
+/* ---------- 2 Fleming ---------- */
+const D={mode:'gen',field:1,x:360,y:200,px:360,py:200,vx:0,vy:0,move:calm?'stop':'osc',dir:1,drag:false,cur:-1,mv:0,th:90,spin:false,at:1};
+function stepD(dt){if(D.mode==='mach'){if(D.spin){D.th=(D.th+dt*25)%360;$('dTh').value=Math.floor(D.th)}return}const sp=+$('dSp').value*130;
+ if(D.mode==='gen'){if(!D.drag){if(D.move==='up'||D.move==='down'){D.y+=(D.move==='up'?-1:1)*sp*dt;if(D.y<70||D.y>330){D.y=clamp(D.y,70,330);D.move='stop'}}
+   else if(D.move==='osc'){D.y+=D.dir*-70*dt;if(D.y<110||D.y>290){D.dir*=-1;D.y=clamp(D.y,110,290)}}
+   else if(D.move==='side'){D.x+=D.dir*sp*dt;if(D.x<240||D.x>480){D.dir*=-1;D.x=clamp(D.x,240,480)}}}}
+ else if(!D.drag){const f=D.cur*D.field;D.y-=f*(+$('dI').value)*(+$('dB').value)*(+$('dL').value)*18*dt;if(D.y<70||D.y>330)D.y=200}
+ const rx=clamp((D.x-D.px)/dt/200,-3,3),ry=clamp(-(D.y-D.py)/dt/200,-3,3);D.px=D.x;D.py=D.y;
+ if(Math.abs(D.y-200)<2&&D.mode==='mot'&&Math.abs(ry)>2.9)return;
+ D.vx+=(rx-D.vx)*Math.min(1,dt*15);D.vy+=(ry-D.vy)*Math.min(1,dt*15)}
+
+const MR=.3,ML=.2,MBm=.8,MW=2*PI*50,MN=100;
+function hand(right,t,f,mFallback,id='dHand',cam=CAM.d){/* thumb t, first finger f, second finger = t×f (right) or its mirror (left) */
+ const {g,w,h,k}=fit($(id),360,300);g.fs=15*k;const S=S3(g,cam,180,160,58);
+ const m=mul(cross(t,f),right?1:-1),at=(a,b,c)=>add(add(mul(t,a),mul(f,b)),mul(m,c)),skin='#c98e6b';
+ S.poly([at(.12,-1.35,0),at(.2,-.55,0),at(.1,0,0),at(-.85,-.05,0),at(-.75,-1.35,0)],skin,1,'#8d5b40');
+ S.path([at(-.3,-1.3,0),at(-.3,-2,0)],skin,34);
+ S.path([at(0,-.1,0),at(0,1.35,0)],skin,19);
+ S.path([at(.05,-.85,0),at(.55,-.55,0),at(1.35,-.5,0)],skin,21);
+ S.path([at(-.34,-.08,0),at(-.34,.08,.25),at(-.34,.08,1.3)],skin,19);
+ for(const a of [-.62,-.86])S.path([at(a,-.1,0),at(a,.22,.18),at(a,-.1,.42),at(a,-.45,.3)],skin,17);
+ S.arrow(at(0,1.35,0),at(0,2.15,0),C.muted,4,'field');S.arrow(at(1.35,-.5,0),at(2.15,-.5,0),C.accent,4,right?'motion':'force');S.arrow(at(-.34,.08,1.3),at(-.34,.08,2.1),C.copper,4,'current');S.flush()}
+const ax=v=>{const n=['right','left','up','down','to the front','to the back'];const i=Math.abs(v[0])>.7?(v[0]>0?0:1):Math.abs(v[1])>.7?(v[1]>0?2:3):(v[2]>0?4:5);return n[i]};
+function drawD(){const {g,k}=fit($('dStage'),720,440),B=+$('dB').value,l=+$('dL').value,I=+$('dI').value,s=D.field,gen=D.mode==='gen',mach=D.mode==='mach';
+ g.fs=15*k;const S=S3(g,CAM.d,360,mach?240:225,mach?66:78);D.S=S;
+ for(const id of ['dGenC','dSpW','dBW','dIW','dMachC','dMotC'])$(id).hidden=!({dGenC:gen,dSpW:gen,dBW:!mach,dIW:D.mode==='mot',dMachC:mach,dMotC:D.mode==='mot'})[id];
+ $('dField').hidden=mach;
+ press('#dGen',()=>gen);press('#dMot',()=>D.mode==='mot');press('#dMach',()=>mach);press('#dPause',()=>D.paused);press('#dSpin',()=>D.spin);press('[data-at]',b=>+b.dataset.at===D.at);press('[data-move]',b=>b.dataset.move===D.move);press('[data-cur]',b=>+b.dataset.cur===D.cur);
+ put('dBv',B.toFixed(1)+' T');put('dLv',l.toFixed(1)+' m');put('dSpv',(+$('dSp').value*.65).toFixed(2)+' m/s');put('dIv',I+' A');put('dThv',Math.round(D.th)+'°');
+ if(mach){const th=rad(D.th),sn=Math.sin(th),side=D.at;
+  rotor(S,th,2,2.4,1);
+  for(let i=0;i<24;i++){const a=i/24*2*PI,b=(i+1)/24*2*PI;for(const z of [-1.2,1.2])S.path([polar(2.25,a,z),polar(2.25,b,z)],C.muted,1.5,.7);if(i%2===0)S.path([polar(2.25,a,-1.2),polar(2.25,a,1.2)],C.muted,1,.35)}
+  S.path([[0,1.75,1.5],[0,1.75,-1.5],[-.9,1.2,-1.7],[-1.9,0,-1.7],[-.9,-1.2,-1.7],[0,-1.75,-1.5],[0,-1.75,1.5]],C['ph-r'],7);
+  const sgnE=Math.abs(sn)<.03?0:Math.sign(sn);
+  for(const q of [1,-1]){const y=1.75*q,z=1.5;S.mark([0,y,z+.02],q*sn,C['ph-r'],15);S.label([0,y,z],q>0?'A':'A′',C.fg,-34,q>0?-20:0);
+   /* at A and A′: radial field Bm·sinθ, relative motion opposite to rotor surface */
+   const rel=[q,0,0],Bd=[0,sgnE,0],cur=[0,0,q*sgnE];
+   if(sgnE&&q===side){const o=[0,y,.2];S.arrow(o,add(o,mul(rel,1.25)),C.accent,5,'relative motion');S.arrow(o,add(o,mul(Bd,.95*Math.abs(sn)+.25)),C.muted,5,'B');S.arrow(o,add(o,mul(cur,1.45)),C.copper,5,'EMF')}
+   if(sgnE){S.cone([0,y,-q*sgnE*.7],[0,y,-q*sgnE*.2],C.fg,14)}}
+  S.arrow(polar(2.55,rad(15)),polar(2.55,rad(55)),C.fg,3,'rotor turns');S.flush();
+  const Bg=MBm*sn,v=MW*MR,es=Bg*ML*v,ec=2*MN*es,rel=[side,0,0],Bd=[0,sgnE||1,0],cur=[0,0,side*(sgnE||1)];
+  hand(true,rel,Bd,cur);
+  html('dR1l',`Gap flux density at A<span>${sg(Bg)} T</span>`);html('dR2l',`Coil EMF ea<span>${sg(ec,0)} V</span>`);put('dR3',sgnE?(side*sgnE>0?'⊙ front':'⊗ back'):'none');
+  const nm=side>0?'A':'A′';
+  html('dWhy',sgnE?`<b>Conductor ${nm}.</b> The rotor surface beside it moves ${side>0?'left':'right'}, so the conductor moves <b>${side>0?'right':'left'}</b> relative to the field (thumb). The field there points <b>${sgnE>0?'up':'down'}</b> (first finger). The second finger points <b>${side*sgnE>0?'to the front ⊙':'to the back ⊗'}</b>. The other side of the coil always points the opposite way along the shaft, so the two voltages add round the loop.`:'<b>θ = 0° or 180°:</b> the pole centres are 90° away from A and A′. The radial field at the conductors is zero, so e = 0. The hand shows the reference pose just before the EMF turns positive.');
+  html('dEq',`<div>Example machine: N = 100, l = 0.2 m, r = 0.3 m,</div><div>Bm = 0.8 T, 50 Hz, 2 poles</div><div class="big">B at A = Bm·sin θ = <span class="live">${sg(Bg,3)}</span> T</div><div>v = ω·r = 314.16 × 0.3 = <span class="live">94.25</span> m/s</div><div class="big">one conductor: B·l·v = <span class="live">${sg(es)}</span> V</div><div>coil: 100 turns × 2 sides = 200 conductors</div><div class="big">ea = 200 × (${sg(es)}) = <span class="live">${sg(ec,0)}</span> V</div><div>Check: Φ = 2·Bm·l·r = 0.096 Wb</div><div>N·Φ·ω·sin θ = <span class="live">${sg(MN*.096*MW*sn,0)}</span> V</div>`);
+  put('dHandNote',`Right hand at conductor ${nm}, turned exactly as in the model. Rotate the model to rotate the hand with it.`);return}
+ const vy=Math.abs(D.vy)<.02?0:D.vy,vx=Math.abs(D.vx)<.02?0:D.vx,e=B*l*vy;
+ const iDir=gen?(e===0?0:-Math.sign(e)*s):D.cur,Fdir=iDir*s;
+ const X=(D.x-360)/70,Y=(200-D.y)/70,hz=.7+1.3*l;
+ for(const [p,x0] of [[s>0?'N':'S',-4.1],[s>0?'S':'N',3.2]]){for(let a=0;a<3;a++)for(let b=0;b<3;b++)box(S,x0,x0+.9,-2.1+a*1.4,-.7+a*1.4,-2.1+b*1.4,-.7+b*1.4,p==='N'?C.north:C.south,.93);S.label([x0+.45,0,2.15],p,p==='N'?C.north:C.south)}
+ for(const y of [-1.5,0,1.5])for(const z of [-1.4,0,1.4]){S.path([[-3.2,y,z],[-1.1,y,z],[1.1,y,z],[3.2,y,z]],C.muted,1.3,.65,[7,6]);for(const x of [-1.9,1.9])S.cone([x-.2*s,y,z],[x+.2*s,y,z],C.muted,10)}
+ S.label([0,2.35,-1.4],'B: from N to S',C.muted);
+ const seg=[];for(let i=0;i<=10;i++)seg.push([X,Y,-hz+2*hz*i/10]);S.path(seg,C.copper,12);
+ if(iDir)for(const z of [-hz*.55,hz*.15,hz*.75])S.cone([X,Y,z-.25*iDir],[X,Y,z+.25*iDir],C.fg,15);
+ const val=gen?clamp(-e*s/.4,-1,1):D.cur;S.mark([X,Y,hz+.03],val,C.copper,19);
+ const o=[X,Y,0];
+ if(gen){if(vx||vy)S.arrow(o,[X+clamp(vx,-1.7,1.7),Y+clamp(vy*1.6,-1.7,1.7),0],C.accent,5,'motion v');if(iDir){S.arrow(o,[X,Y,iDir*2],C.copper,5,'current');S.arrow([X-.35,Y,0],[X-.35,Y-Fdir*1.1,0],C.fg,3,'opposing force',[6,4])}}
+ else if(iDir){S.arrow(o,[X,Y,iDir*2],C.copper,5,'current');S.arrow(o,[X,Y+Fdir*1.6,0],C.accent,5,'force F')}
+ S.arrow(o,[X+1.6*s,Y,0],C.muted,5,'B');S.flush();
+ const my=gen?Math.sign(vy):Fdir;if(my&&iDir)D.last={mode:D.mode,t:[0,my,0],f:[s,0,0]};
+ const pose=D.last&&D.last.mode===D.mode?D.last:{t:[0,1,0],f:[s,0,0]};hand(gen,pose.t,pose.f);
+ html('dR1l',(gen?'Velocity (up is +)':'Force (up is +)')+`<span>${gen?sg(vy)+' m/s':sg(Fdir*B*I*l)+' N'}</span>`);html('dR2l',(gen?'EMF e':'Current size')+`<span>${gen?sg(e,3)+' V':(D.cur?I:0)+' A'}</span>`);put('dR3',iDir>0?'⊙ front':iDir<0?'⊗ back':'none');
+ const bt=s>0?'right':'left';
+ html('dWhy',gen?(iDir?`<b>Right hand:</b> first finger ${bt} (field), thumb ${vy>0?'up':'down'} (motion), so the second finger points <b>${iDir>0?'to the front ⊙':'to the back ⊗'}</b>. If this current flows, the left hand rule gives a force <b>${Fdir>0?'up':'down'}</b>, against the motion.`:(vx?'<b>Moving along the field lines cuts no flux.</b> v is parallel to B, so sin θ = 0 and e = 0.':'<b>Conductor at rest.</b> No flux is being cut, so e = 0. Drag it up or down.'))
+  :(iDir?`<b>Left hand:</b> first finger ${bt} (field), second finger <b>${iDir>0?'to the front':'to the back'}</b> (current), so the thumb points <b>${Fdir>0?'up':'down'}</b>. That is the force. When the conductor reaches the edge it restarts from the centre. As it moves, it also induces a back EMF that opposes the supply.`:'<b>No current, no force.</b>'));
+ html('dEq',gen?`<div class="big">e = B · l · v · sin θ</div><div>θ is the angle between v and B.</div><div>v below is already the across-field part, v·sin θ</div><div class="big">e = <span class="live">${B.toFixed(1)}</span> × <span class="live">${l.toFixed(1)}</span> × <span class="live">${sg(vy)}</span></div><div class="big">e = <span class="live">${sg(e,3)}</span> V</div><div>Sign here: + for upward motion,</div><div>which means ${s>0?'⊗ (to the back)':'⊙ (to the front)'} with this field.</div>`
+  :`<div class="big">F = B · I · l · sin θ</div><div>θ is the angle between I and B (90° here).</div><div class="big">F = <span class="live">${B.toFixed(1)}</span> × <span class="live">${D.cur?I:0}</span> × <span class="live">${l.toFixed(1)}</span></div><div class="big">|F| = <span class="live">${(B*(D.cur?I:0)*l).toFixed(2)}</span> N</div><div>Reversing I or B reverses F.</div><div>Reversing both leaves F unchanged.</div>`);
+ put('dHandNote',(gen?'Right':'Left')+' hand, turned exactly as in the model: thumb, first finger and second finger are at right angles.'+(iDir?'':' It holds the last pose while nothing is happening.'))}
+
+/* ---------- 3 Generator ---------- */
+const G={exc:'slip',rhr:true,cond:[0,1],spinx:0,calc:'set',lines:true,th:.6,prev:.6,w:0,run:!calm,build:4,core:true,flow:true,anim:0,ph:1,P:2,drag:false,last:0,hist:[],t:0};
+const SLOW=200,NT=100,KPHI=.012;
+const wrap=d=>((d%360)+360)%360, rad=d=>d*PI/180;
+const PH=[['a','ph-r','A'],['b','ph-y','B'],['c','ph-b','C']];
+function stepG(dt){G.t+=dt;if(!calm)G.spinx+=dt*1.8;const p=G.P/2,n=+$('gN').value;
+ if(G.run&&!G.drag){G.th+=2*PI*(n/60)/SLOW*dt;G.prev=G.th;G.w=2*PI*n/60}
+ else{const raw=(G.th-G.prev)/dt*SLOW;G.prev=G.th;G.w+=(raw-G.w)*Math.min(1,dt*10);if(Math.abs(G.w)<1)G.w=0}
+ const phi=KPHI*+$('gI').value,snap=!G.run&&G.calc==='set',we=p*(snap?2*PI*n/60:G.w),Ep=NT*phi*we,te=p*G.th;
+ G.now={snap,p,n,phi,we,Ep,te,e:[0,1,2].map(i=>Ep*Math.sin(te-i*2*PI/3)),lam:[0,1,2].map(i=>NT*phi*Math.cos(te-i*2*PI/3))};
+ if(!G.run&&!snap){G.hist.push([G.t,G.now.lam,G.now.e]);while(G.hist.length&&G.t-G.hist[0][0]>8)G.hist.shift()}}
+function drawG(){const {snap,p,phi,we,Ep,te,e,lam}=G.now,wave=G.run||snap,f=Math.abs(we)/(2*PI),E=Math.abs(Ep),cnt=G.ph;
+ const Eref=Math.max(1,NT*phi*2*PI*Math.max(f,50)),mech=wrap(G.th*180/PI),el=wrap(te*180/PI);
+ const {g,k}=fit($('gStage'),720,600);g.fs=16*k;const S=S3(g,CAM.g,360,300,75);G.S=S;
+ const LEN=3.2,RS=2.15,zf=LEN/2,bd=G.build;
+ if(G.core){for(let i=0;i<36;i++){const a=i/36*2*PI,b=(i+1)/36*2*PI;
+   S.poly([polar(2.75,a,-zf),polar(2.75,b,-zf),polar(2.75,b,zf),polar(2.75,a,zf)],C.steel,.13);
+   for(const z of [-zf,zf]){S.poly([polar(2.38,a,z),polar(2.38,b,z),polar(2.75,b,z),polar(2.75,a,z)],C.steel,z>0?.3:.55);for(const r of [2.38,2.75])S.path([polar(r,a,z),polar(r,b,z)],C.muted,1.2,.7)}}}
+ rotor(S,G.th,G.P,LEN*.86,Math.min(1,phi/.096));
+ if(G.lines&&phi>0){const tau=PI/p,al=.3+.6*Math.min(1,phi/.096);
+  const bez=(a,b,c,d,n)=>[...Array(n+1)].map((_,i)=>{const u=i/n,v=1-u;return[0,1,2].map(k=>v*v*v*a[k]+3*v*v*u*b[k]+3*v*u*u*c[k]+u*u*u*d[k])});
+  for(const z of [LEN*.43+.08,-.35])for(let j=0;j<p;j++)for(const side of [1,-1])[[8,2.68],[18,2.57],[28,2.47]].forEach(([deg,ry])=>{
+   const c=G.th+2*PI*j/p,al0=rad(deg)*(p===1?1:.65),a0=c+side*al0,a1=c+side*(tau-al0),turn=(a1-a0)*.14;
+   const out=bez(polar(1.5,a0,z),polar(2.2,a0,z),polar(ry,a0,z),polar(ry,a0+turn,z),8);
+   const yoke=[...Array(17)].map((_,i)=>polar(ry,a0+turn+(a1-a0-2*turn)*i/16,z));
+   const back=bez(polar(ry,a1-turn,z),polar(ry,a1,z),polar(2.2,a1,z),polar(1.5,a1,z),8);
+   const inside=bez(polar(1.5,a1,z),polar(.75,c+side*(tau-al0*.15),z),polar(.75,c+side*al0*.15,z),polar(1.5,a0,z),16);
+   const pts=[...out,...yoke.slice(1),...back.slice(1),...inside.slice(1)];
+   S.path(pts,C.field,z>0?2:1.4,z>0?al:al*.55);
+   if(z>0){for(const k of [5,16,45])S.cone(pts[k-1],pts[k+1],C.field,10)}})}
+ if(G.exc==='slip'){/* slip rings and brushes carrying DC to the field winding */
+ for(const z of [zf+.65,zf+1]){const ring=[];for(let i=0;i<=20;i++)ring.push(polar(.32,i/20*2*PI,z));S.path(ring,C.copper,5);box(S,-.09,.09,-.62,-.34,z-.09,z+.09,C.fg)}
+ S.label([0,-.62,zf+1],'DC in via slip rings',C.muted,60,22)}
+ else{const disk=[...Array(16)].map((_,i)=>{const q=polar(.5,i/16*2*PI);return[q[0],q[1]]});prism(S,disk,zf+.78,zf+.92,C.steel,1,1);
+ for(let i=0;i<6;i++)S.dot(polar(.35,G.th+i*PI/3,zf+.94),6,C.copper);
+ S.path([polar(.35,G.th,zf+.78),polar(.55,G.th,zf*.86)],C.copper,3);
+ S.label([0,-.62,zf+1],'DC from rotating diodes',C.muted,60,22)}
+ G.anim=(G.anim+(performance.now()-(G.tm||performance.now()))/1000*(e[0]/Eref)*1.6)%4;G.tm=performance.now();
+ for(let i=0;i<cnt;i++){const col=C[PH[i][1]],L=PH[i][2],val=clamp(e[i]/Eref,-1,1),dir=Math.abs(val)<.04?0:Math.sign(val);
+  for(let j=0;j<p;j++){const ta=(rad(120*i+90)+2*PI*j)/p,tr=ta+PI/p,zb=-zf-.22-.2*i;
+   const sideA=[];for(let s=0;s<=10;s++)sideA.push(polar(RS,ta,zb+(zf+.3-zb)*s/10));
+   const back=[];for(let s=0;s<=20;s++)back.push(polar(RS+.12*Math.sin(PI*s/20),tr-(tr-ta)*s/20,zb-.25*Math.sin(PI*s/20)));
+   const sideR=[];for(let s=0;s<=10;s++)sideR.push(polar(RS,tr,zf+.3-(zf+.3-zb)*s/10));
+   S.path(sideA,col,9);if(bd>=2||i>0)S.path(sideR,col,9);if(bd>=3||i>0)S.path(back,col,6);
+   const showR=bd>=2||i>0;
+   /* arrows: positive EMF runs A2 → A′ to back → back joint → A to front → A1 */
+   if(dir){const put3=(pts,u)=>{const n=pts.length-1,x=clamp(u,0,.999)*n,q=Math.floor(x),f=x-q;return add(mul(pts[q],1-f),mul(pts[q+1],f))};
+    const parts=[[sideA,true],[sideR,showR],[back,bd>=3||i>0]];
+    for(const [pts,vis] of parts){if(!vis)continue;for(const u of [.3,.72])S.cone(put3(pts,u-.04*dir),put3(pts,u+.04*dir),C.fg,14);
+     if(G.flow)for(let q=0;q<4;q++){const u=(((q+G.anim+(i?G.anim*(Math.sign(val*e[0])-1):0))/4)%1+1)%1;S.dot(put3(pts,u),3.6,C.fg)}}}
+   const nm=L+(p>1?['-I','-II'][j]:'');
+   S.mark(polar(RS,ta,zf+.32),val,col,13);S.label(polar(2.98,ta+(bd>=4||i>0?.17:0),zf),nm,C.fg);
+   if(showR){S.mark(polar(RS,tr,zf+.32),-val,col,13);S.label(polar(2.98,tr-(bd>=4||i>0?.2:0),zf),nm+'′',C.fg)}
+   if((bd>=4||i>0)&&j===0){for(const [t,suf,pts] of [[ta,'1',sideA],[tr,'2',sideR]]){const end=polar(RS+.55,t,zf+.95);S.path([polar(RS,t,zf+.3),end],col,4);S.dot(end,6,col);S.label(end,L+suf+(dir?((dir>0)===(suf==='1')?' (+)':' (−)'):''),col,0,suf==='1'?-18:20)}}
+   if(bd>=3&&i===0&&j===0)S.label(back[10],'back connection',C.muted,-30,-4)}
+  if(i===0){S.path([[0,0,zf],[2.35,0,zf]],col,1.5,.9,[5,6]);S.label([2.0,0,zf],'A axis',col,0,16)}}
+ if(G.cond[0]>=cnt)G.cond=[0,1];
+ const [ci,cs]=G.cond,cphi=rad(120*ci+90*cs)/p,Br=Math.cos(p*(cphi-G.th)),sw=Math.abs(we)>1?Math.sign(we):0,sb=Math.abs(Br)<.03||!phi?0:Math.sign(Br);
+ const vRel=mul([Math.sin(cphi),-Math.cos(cphi),0],sw||1),radial=polar(1,cphi),bDir=mul(radial,sb||1),iz=sb*sw;
+ if(G.rhr&&(cs>0||bd>=2||ci>0)){const o=polar(RS,cphi,.25);S.dot(o,7,C.fg);
+  if(sw)S.arrow(o,add(o,mul(vRel,1.15)),C.accent,5,'thumb: motion');
+  if(sb)S.arrow(o,add(o,mul(bDir,1)),C.field,5,'first: field');
+  if(iz)S.arrow(o,add(o,[0,0,1.5*iz]),C.copper,5,'second: EMF')}
+ if(Math.abs(we)>1){const d=Math.sign(we),pts=[];for(let i=0;i<=14;i++)pts.push(polar(3.2,rad(25+i*3),zf));if(d<0)pts.reverse();S.path(pts,C.accent,4);S.cone(pts[12],pts[14],C.accent,16);S.label(polar(3.35,rad(G.rhr?22:46),zf),d>0?'CCW':'CW',C.accent,14,G.rhr?10:-6)}
+ S.flush();
+ const cname=PH[ci][2]+(cs<0?'′':''),dirName=v=>{const a=wrap(Math.atan2(v[1],v[0])*180/PI);return['right','up and right','up','up and left','left','down and left','down','down and right'][Math.round(a/45)%8]};
+ hand(true,vRel,bDir,null,'gHand',CAM.g);
+ put('gh1',sw?`At ${cname}: thumb points ${dirName(vRel)} (seen from the front).`:'No movement, so there is no thumb direction and no EMF. The hand shows a reference pose.');
+ put('gh2',sb?`At ${cname}: ${sb>0?'an N':'an S'} side of the rotor field is here, so the first finger points ${dirName(bDir)}.`:`At ${cname}: the radial field is about zero at this instant. The hand shows a reference pose.`);
+ put('gh3',iz?`Second finger points ${iz>0?'to the front: '+cname+' is ⊙':'to the back: '+cname+' is ⊗'}.`:`EMF at ${cname} is about zero.`);
+ press('[data-cond]',b=>b.dataset.cond===ci+','+cs);press('#gRhr',()=>G.rhr);document.querySelectorAll('[data-cond]').forEach(b=>b.hidden=+b.dataset.cond[0]>=cnt);
+ drawX();
+ const BT=['','<b>Conductor A</b> is a long bar lying in a stator slot, parallel to the shaft. As the rotor field sweeps past, EMF is induced along its length. The ⊙ or ⊗ at its front end shows which way.',
+  '<b>A′</b> is a second bar in the opposite slot. It is always under the opposite rotor pole, so its EMF points the opposite way along the shaft.',
+  '<b>The back connection joins A and A′</b> into one coil. Follow the arrows: they run the same way round the loop, so the two EMFs add.',
+  '<b>Terminals A1 and A2</b> are the two front ends. This is the complete phase A winding. The (+) and (−) signs swap every half cycle.',
+  '<b>Phase B</b> is an identical coil turned 120 electrical degrees ahead in the direction of rotation. The rotor reaches it later, so its voltage lags A by 120°.',
+  '<b>Phase C</b> is the third identical coil, 120 electrical degrees after B. Together they form the three-phase stator winding.'];
+ html('gBuildText',BT[bd]+(G.P===4?' With 4 poles, each phase has two coils (shown as I and II) connected in series; the series jumper and the second coil\'s terminal leads are left out of the drawing.':''));
+ const deg=x=>Math.round(wrap(x))+'°';
+ html('gTable',PH.map((q,i)=>{const lst=o=>[...Array(p)].map((_,j)=>deg((120*i+o)/p+360*j/p)).join(', ');return`<tr><td>${q[2]}</td><td>${q[2]} at ${lst(90)}</td><td>${q[2]}′ at ${lst(90+180)}</td><td>${[...Array(p)].map((_,j)=>deg(120*i/p+360*j/p)).join(', ')}</td></tr>`}).join(''));
+ press('[data-build]',b=>+b.dataset.build===bd);press('#gCore',()=>G.core);press('#gFlow',()=>G.flow);
+ /* phasors */
+ const q=fit($('gPhasor')),ox=q.w/2,oy=q.h/2,R=Math.min(q.w,q.h)/2-24,mag=Math.min(1,E/Eref);
+ disc(q.g,ox,oy,R,null,C.line,1);line(q.g,ox-R,oy,ox+R,oy,C.line,1);line(q.g,ox,oy-R,ox,oy+R,C.line,1);
+ const ph=(ang,r,col,name,dash)=>{if(r<2)return;const x=ox+r*Math.cos(ang),y=oy-r*Math.sin(ang);arrow(q.g,ox,oy,x,y,col,3,dash);text(q.g,name,ox+(r+15)*Math.cos(ang),oy-(r+15)*Math.sin(ang),col,14,'center',600)};
+ const sgn=we<0?-1:1;
+ for(let i=0;i<cnt;i++){const ang=te-i*2*PI/3+(sgn<0?PI:0);ph(ang,R*mag,C[PH[i][1]],'E'+PH[i][0]);if(mag>.02)line(q.g,ox+R*mag*Math.cos(ang),oy-R*mag*Math.sin(ang),ox,oy-R*mag*Math.sin(ang),C[PH[i][1]],1,[2,4])}
+ ph(te+PI/2,R*.65*Math.min(1,phi/.096),C.fg,'λa',[6,4]);
+ /* scope */
+ const s=fit($('gScope')),lm=Math.max(.001,NT*phi),vm=nice(Math.max(5000,E*1.05,...(wave?[]:G.hist.map(h=>Math.max(...h[2].map(Math.abs))))));let ls=[],es=[],span;
+ if(wave){span=720;for(let i=0;i<cnt;i++){const a1=[],a2=[];for(let d=0;d<=720;d+=4){a1.push([d,NT*phi*Math.cos(rad(d-120*i))]);a2.push([d,Ep*Math.sin(rad(d-120*i))])}ls.push({c:C[PH[i][1]],max:lm,pts:a1});es.push({c:C[PH[i][1]],max:vm,pts:a2})}}
+ else{span=8;const t0=G.t-8;for(let i=0;i<cnt;i++){ls.push({c:C[PH[i][1]],max:lm,pts:G.hist.map(h=>[h[0]-t0,h[1][i]])});es.push({c:C[PH[i][1]],max:vm,pts:G.hist.map(h=>[h[0]-t0,h[2][i]])})}}
+ graph(s.g,0,4,s.w,125,'Flux linkage λ (Wb-turns)',lm.toFixed(1),ls,span);graph(s.g,0,137,s.w,200,'Induced EMF e (V)',vm,es,span);
+ if(wave){const cur=el/720*s.w;for(const o of [0,s.w/2]){line(s.g,cur+o,4,cur+o,337,C.fg,1.5,o?[3,5]:[])}for(let i=0;i<cnt;i++){disc(s.g,cur,237-e[i]/vm*96,5,C[PH[i][1]]);disc(s.g,cur,66.5-lam[i]/lm*58.5*(phi?1:0),4,C[PH[i][1]])}
+  for(let d=0;d<=720;d+=180)text(s.g,d+'°',clamp(d/720*s.w,14,s.w-18),350,C.muted,12)}
+ else text(s.g,'time on screen: last 8 seconds (turn the rotor to draw)',s.w/2,350,C.muted,12);
+ put('gScopeT',wave?'Waveforms over two electrical cycles':'Waveforms recorded while you turn the rotor');
+ put('gTm',mech.toFixed(0)+'°');put('gTe',el.toFixed(0)+'°');put('gF',f.toFixed(1)+' Hz');put('gRms',(E/Math.SQRT2).toFixed(0)+' V');
+ put('gNv',$('gN').value+' rpm');put('gIv',(+$('gI').value).toFixed(1)+' A');put('gAv',mech.toFixed(0)+'°');if(document.activeElement!==$('gA'))$('gA').value=Math.floor(mech);
+ let why;
+ if(!phi)why='<b>No field current, no flux, no voltage.</b> This ideal model ignores the small residual magnetism of a real rotor.';
+ else if(!we)why=snap?'<b>The fixed speed is 0 rpm, so every phase reads 0 V.</b> Enter a speed above zero.':`<b>Rotor not moving: every phase reads 0 V.</b> Phase A still links ${sg(lam[0])} Wb-turns, but that value is not changing.`;
+ else{const sn=Math.sin(te),cs=Math.cos(te);why=Math.abs(sn)<.2?'<b>e<sub>a</sub> is near zero while its flux linkage is near maximum.</b> The pole centres are far from conductors A and A′, and the linkage is momentarily flat.':Math.abs(cs)<.2?`<b>e<sub>a</sub> is near its ${e[0]>0?'positive':'negative'} peak while its flux linkage passes through zero.</b> The pole centres are sweeping past A and A′, so the linkage is changing fastest.`:`<b>e<sub>a</sub> is ${e[0]>0?'positive: A is ⊙ and A′ is ⊗':'negative: A is ⊗ and A′ is ⊙'}.</b> Check with the right hand rule, using the motion of the conductor relative to the field, which is opposite to the rotor's rotation.`}
+ if(snap&&we&&phi)why=`<b>Snapshot at θ = ${el.toFixed(0)}°, calculated as if the rotor is passing this angle at ${$('gN').value} rpm.</b> `+why;
+ html('gWhy',why);
+ put('gCalcNote',G.run?'The turbine is running at this speed.':snap?'The picture is held still, but the voltage is calculated for a rotor passing this angle at the fixed speed.':'The voltage uses how fast the rotor really moves. When it stops, e = 0 V. Hand movement is also treated as 200 times faster than shown.');
+ if(document.activeElement!==$('gRpm'))$('gRpm').value=$('gN').value;
+ press('[data-calc]',b=>b.dataset.calc===G.calc);press('[data-rpm]',b=>b.dataset.rpm===$('gN').value);press('#gLines',()=>G.lines);
+ const v=(x)=>`<span class="live">${x}</span>`;
+ html('gEq',`<div>Pole pairs p = P/2 = ${v(p)}</div><div>f = P·n/120 = ${v(f.toFixed(1))} Hz${G.run?'':snap?' (fixed speed)':' (from actual movement)'}</div><div>θ = p·θm, ω = 2πf = ${v((2*PI*f).toFixed(1))} rad/s</div><div>Φ = 0.012 × If = ${v(phi.toFixed(3))} Wb</div><div class="big">λa = N·Φ·cos θ</div><div class="big">ea = −dλa/dt = N·Φ·ω·sin θ</div><div>ea = 100 × ${v(phi.toFixed(3))} × ${v(sg(we,1))} × sin ${v(el.toFixed(0)+'°')}</div><div class="big">ea = ${v(sg(e[0],0))} V</div>`+(cnt===3?`<div>eb = Em·sin(θ − 120°) = ${v(sg(e[1],0))} V</div><div>ec = Em·sin(θ − 240°) = ${v(sg(e[2],0))} V</div><div>ea + eb + ec = ${v(sg(e[0]+e[1]+e[2],0))} V</div>`:'')+`<div class="big">E rms = 4.443·f·N·Φ·kw = ${v((Math.SQRT2*PI*f*NT*phi).toFixed(0))} V</div>`);
+ press('#gRun',()=>G.run);press('#gPause',()=>!G.run);press('[data-pole]',b=>+b.dataset.pole===G.P)}
+
+/* ---------- excitation view: shaft along x ---------- */
+const XS={slip:[
+ '<b>Excitation transformer</b> takes a little AC power, here from the generator output.',
+ '<b>AVR and thyristor rectifier</b> (stationary) turn it into controlled DC. At start-up, a separate supply may be needed first ("field flashing").',
+ '<b>Brushes</b> (stationary) press on two <b>slip rings</b> (rotating). One ring is DC +, the other DC −.',
+ '<b>Main field winding</b> on the rotor carries the DC and makes the N and S poles.',
+ '<b>Main stator</b> (stationary) gives the three-phase AC output. The AVR measures this voltage and adjusts the DC.'],
+ brushless:[
+ '<b>PMG, a permanent magnet generator</b> (magnets rotate, winding is stationary), makes AC to power the AVR. It is optional; some machines power the AVR in another way.',
+ '<b>AVR</b> (stationary) sends a small controlled DC into the <b>exciter field</b>, which is also stationary.',
+ '<b>Exciter armature</b> rotates inside that field. It is a small AC generator turned inside out, so three-phase AC appears on the shaft.',
+ '<b>Rotating diodes</b> on the shaft rectify this AC into DC.',
+ '<b>Main field winding</b> receives the DC directly along the shaft, with no brushes. The main stator gives the AC output, and the AVR measures that voltage.']};
+function drawX(){const {g,k}=fit($('xStage'),720,380);g.fs=13*k;const S=S3(g,CAM.x,360,205,58),bl=G.exc==='brushless';
+ const spin=G.spinx;
+ const circle=(x,r,a0=0,a1=2*PI)=>[...Array(25)].map((_,i)=>{const t=a0+(a1-a0)*i/24;return[x,r*Math.cos(t),r*Math.sin(t)]});
+ const drum=(x0,x1,r,col,al=1)=>{for(let i=0;i<16;i++){const a=spin+i/16*2*PI,b=spin+(i+1)/16*2*PI,v=(x,t)=>[x,r*Math.cos(t),r*Math.sin(t)];S.poly([v(x0,a),v(x1,a),v(x1,b),v(x0,b)],i%4===0?C.copper:col,al)}for(const x of [x0,x1])S.poly(circle(x,r).slice(0,24),col,al)};
+ const shell=(x0,x1,r)=>{for(let i=0;i<20;i++){const a=i/20*2*PI,b=(i+1)/20*2*PI,v=(x,t)=>[x,r*Math.cos(t),r*Math.sin(t)];S.poly([v(x0,a),v(x1,a),v(x1,b),v(x0,b)],C.steel,.17)}for(const x of [x0,x1])S.path(circle(x,r),C.muted,2,.85)};
+ S.path([[-5.2,0,0],[5.2,0,0]],C.muted,8);
+ /* main machine */
+ drum(2.4,4.1,.75,C.steel);shell(2.2,4.3,1.25);
+ const flow=(pts,col)=>{S.path(pts,col,3);const len=pts.slice(1).map((q,i)=>Math.hypot(...sub3(q,pts[i]))),tot=len.reduce((a,b)=>a+b,0);
+  const at=d=>{let i=0;while(i<len.length-1&&d>len[i]){d-=len[i];i++}return add(pts[i],mul(sub3(pts[i+1],pts[i]),clamp(d/len[i],0,1)))};
+  for(let d=(spin*.35)%.7;d<tot;d+=.7)S.dot(at(d),4,col);S.cone(at(tot-.3),at(tot-.02),col,13)};
+ S.label([3.25,-1.65,0],'main stator (fixed)',C.fg);S.label([3.25,-.55,.8],'main field (rotates)',C.copper,10,14);
+ flow([[3.9,1.25,0],[3.9,2.45,0],[5.3,2.45,0]],C.field);S.label([5.1,2.8,0],'AC output',C.field);
+ if(bl){
+  drum(-4.55,-4.05,.55,C.north);shell(-4.65,-3.95,.85);S.label([-4.3,-1.25,0],'1 PMG',C.fg);
+  box(S,-3.35,-2.25,1.75,2.45,-.4,.4,C.accent);S.label([-2.8,2.75,0],'2 AVR (fixed)',C.fg);
+  flow([[-4.3,.85,0],[-4.3,2.1,0],[-3.35,2.1,0]],C.field);
+  flow([[-2.25,2.1,0],[-1.7,2.1,0],[-1.7,1.15,0]],C.copper);
+  drum(-2.05,-1.35,.65,C.steel);shell(-2.15,-1.25,1.15);S.label([-1.7,-1.5,0],'2 exciter field (fixed)',C.fg);S.label([-1.9,-.4,.75],'3 exciter armature (rotates)',C.fg,-20,62);
+  flow([[-1.35,.45,.3],[.05,.45,.3]],C.field);
+  drum(.05,.4,.82,C.steel);for(let i=0;i<6;i++){const t=spin+i*PI/3;box(S,.4,.58,.55*Math.cos(t)-.1,.55*Math.cos(t)+.1,.55*Math.sin(t)-.1,.55*Math.sin(t)+.1,C.fg)}
+  S.label([.3,1.2,0],'4 rotating diodes',C.fg);
+  flow([[.6,.45,.3],[2.4,.45,.3]],C.copper);S.label([1.45,.45,.4],'DC on shaft',C.copper,0,-18);
+  flow([[4.6,2.45,0],[4.6,3.15,0],[-2.8,3.15,0],[-2.8,2.45,0]],C.field);S.label([1,3.4,0],'voltage sensing to AVR',C.muted)}
+ else{
+  box(S,-4.7,-3.5,1.75,2.55,-.45,.45,C.steel);S.label([-4.1,1.35,0],'1 transformer',C.fg);
+  box(S,-2.7,-1.4,1.75,2.55,-.45,.45,C.accent);S.label([-2.05,2.85,0],'2 AVR + rectifier',C.fg);
+  flow([[4.6,2.45,0],[4.6,3.35,0],[-4.1,3.35,0],[-4.1,2.55,0]],C.field);S.label([1,3.55,0],'AC from generator output',C.muted);
+  flow([[-3.5,2.15,0],[-2.7,2.15,0]],C.field);
+  for(const [x,sign] of [[-.7,'+'],[.1,'−']]){drum(x-.17,x+.17,.5,C.copper);box(S,x-.13,x+.13,.52,.95,-.16,.16,C.fg);S.label([x,-.85,0],'ring '+sign,C.fg)}
+  flow([[-1.4,1.95,0],[-.7,1.95,0],[-.7,.95,0]],C.copper);flow([[.1,.95,0],[.1,2.35,0],[-1.4,2.35,0]],C.copper);
+  S.label([.75,1.35,0],'3 brushes (fixed)',C.fg,28,0);S.label([-.3,-1.35,0],'3 slip rings (rotate)',C.fg);
+  flow([[-.7,0,.52],[-.4,-.25,.7],[2.4,-.25,.7]],C.copper);flow([[2.4,-.45,.4],[.4,-.45,.7],[.1,0,.52]],C.copper)}
+ S.flush();
+ html('xSteps',XS[G.exc].map(t=>`<li><div>${t}</div></li>`).join(''));press('[data-exc]',b=>b.dataset.exc===G.exc)}
+
+/* ---------- controls ---------- */
+const on=(id,fn)=>$(id).addEventListener('click',fn);
+const each=(sel,fn)=>document.querySelectorAll(sel).forEach(b=>b.addEventListener('click',()=>fn(b)));
+on('fAuto',()=>{F.demo=0;F.paused=false;F.auto=!F.auto;if(F.auto)F.phase=Math.asin(clamp(F.x/.2,-1,1))});
+on('fFlip',()=>F.pol*=-1);
+on('fCentre',()=>{F.demo=0;F.paused=false;F.auto=false;F.x=F.prev=0;F.v=0});
+function local(cv,ev,W){const r=cv.getBoundingClientRect(),s=W/r.width;return[(ev.clientX-r.left)*s,(ev.clientY-r.top)*s]}
+function dragger(id,W,start,move,end){const cv=$(id);cv.addEventListener('pointerdown',ev=>{if(start(...local(cv,ev,W))!==false)cv.setPointerCapture(ev.pointerId)});
+ cv.addEventListener('pointermove',ev=>{if(cv.hasPointerCapture(ev.pointerId))move(...local(cv,ev,W))});for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,end)}
+const segDist=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
+function stage(id,key,obj){const cv=$(id);let m=null,last;
+ cv.addEventListener('pointerdown',ev=>{const p=local(cv,ev,720);last=p;m=obj.hit(p)?'obj':'view';if(m==='obj')obj.start(p);cv.setPointerCapture(ev.pointerId)});
+ cv.addEventListener('pointermove',ev=>{if(!m||!cv.hasPointerCapture(ev.pointerId))return;const p=local(cv,ev,720),d=[p[0]-last[0],p[1]-last[1]];if(m==='obj')obj.move(d,p,last);else{CAM[key].yaw=clamp(CAM[key].yaw-d[0]*.008,-1.5,1.5);CAM[key].pitch=clamp(CAM[key].pitch+d[1]*.008,-.3,1.45)}last=p});
+ for(const n of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(n,()=>{m=null;obj.end()})}
+const axis=(S,o,v)=>{const a=S.P(o),b=S.P(add(o,v));return[b[0]-a[0],b[1]-a[1]]};
+stage('xStage','x',{hit:()=>false,start(){},move(){},end(){}});
+stage('fStage','f',{hit:p=>F.S&&segDist(p,F.S.P([F.x*20-1,0,0]),F.S.P([F.x*20+1,0,0]))<38,start(){F.drag=true;F.auto=false;F.demo=0;F.paused=false},
+ move(d){const a=axis(F.S,[F.x*20,0,0],[1,0,0]),n=a[0]**2+a[1]**2;if(n>150)F.x=clamp(F.x+(d[0]*a[0]+d[1]*a[1])/n/20,-.2,.2)},end(){F.drag=false}});
+const cpos=()=>[(D.x-360)/70,(200-D.y)/70,0];
+stage('dStage','d',{hit:p=>{if(D.mode!=='gen'||!D.S)return false;const c=cpos(),h=.7+1.3*+$('dL').value;return segDist(p,D.S.P([c[0],c[1],-h]),D.S.P([c[0],c[1],h]))<34},start(){D.drag=true;D.move='stop';D.paused=false},
+ move(d){const c=cpos(),a=axis(D.S,c,[1,0,0]),b=axis(D.S,c,[0,1,0]),det=a[0]*b[1]-a[1]*b[0];if(Math.abs(det)<200)return;D.x=clamp(D.x+(d[0]*b[1]-d[1]*b[0])/det*70,170,550);D.y=clamp(D.y-(a[0]*d[1]-a[1]*d[0])/det*70,70,330)},end(){D.drag=false}});
+/* screen point to the rotor's mid plane (z = 0) */
+const onPlane=p=>{const o=G.S.P([0,0,0]),a=axis(G.S,[0,0,0],[1,0,0]),b=axis(G.S,[0,0,0],[0,1,0]),det=a[0]*b[1]-a[1]*b[0];if(Math.abs(det)<900)return null;const x=p[0]-o[0],y=p[1]-o[1];return[(x*b[1]-y*b[0])/det,(a[0]*y-a[1]*x)/det]};
+stage('gStage','g',{hit:p=>{if(!G.S)return false;const q=onPlane(p);return!!q&&Math.hypot(...q)<1.75},start(){G.drag=true;if(G.run){G.run=false;G.hist=[]}},
+ move(d,p,l){const a=onPlane(p),b=onPlane(l);if(!a||!b)return;const t=Math.atan2(a[1],a[0])-Math.atan2(b[1],b[0]);G.th+=Math.atan2(Math.sin(t),Math.cos(t))},end(){G.drag=false}});
+each('[data-view]',b=>{const [k,v]=b.dataset.view.split(':'),a=VIEW[v]||HOME[k];CAM[k].yaw=a[0];CAM[k].pitch=a[1]});
+on('fPause',()=>F.paused=!F.paused);on('dPause',()=>D.paused=!D.paused);
+each('[data-case]',b=>{const [pol,d]=b.dataset.case.split(',').map(Number);F.pol=pol;F.demo=d;F.auto=false;F.paused=false;F.x=d>0?-.135:-.045;F.prev=F.x;F.v=d*.1*+$('fS').value;F.prev=F.x;F.hist=[]});
+on('dMach',()=>{D.mode='mach';D.paused=false});on('dSpin',()=>{D.spin=!D.spin;D.paused=false});$('dTh').addEventListener('input',e=>{D.spin=false;D.th=+e.target.value});each('[data-at]',b=>D.at=+b.dataset.at);
+each('[data-build]',b=>{G.build=+b.dataset.build;G.ph=G.build<5?1:G.build-3});
+on('gLines',()=>G.lines=!G.lines);
+each('[data-calc]',b=>{G.calc=b.dataset.calc;G.hist=[];G.w=0;G.prev=G.th});
+$('gRpm').addEventListener('input',e=>{if(e.target.value!=='')$('gN').value=clamp(+e.target.value||0,0,3600)});
+each('[data-rpm]',b=>$('gN').value=b.dataset.rpm);
+on('gRhr',()=>G.rhr=!G.rhr);
+each('[data-cond]',b=>G.cond=b.dataset.cond.split(',').map(Number));
+each('[data-exc]',b=>G.exc=b.dataset.exc);
+each('[data-lz]',b=>{[LZ.pol,LZ.dir]=b.dataset.lz.split(',').map(Number);LZ.t=calm?1.8:0;LZ.step=1;LZ.play=false});
+on('lzNext',()=>{LZ.play=false;LZ.step=Math.min(5,LZ.step+1)});on('lzBack',()=>{LZ.play=false;LZ.step=Math.max(1,LZ.step-1)});
+on('lzPlay',()=>{LZ.play=!LZ.play;LZ.pt=0;if(LZ.play){LZ.step=1;LZ.hold=false}});on('lzHold',()=>LZ.hold=!LZ.hold);
+$('lzChain').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(b){LZ.play=false;LZ.step=+b.dataset.st}});
+on('gCore',()=>G.core=!G.core);on('gFlow',()=>G.flow=!G.flow);
+$('fStage').addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();F.auto=false;F.x=clamp(F.x+d*.008,-.2,.2)}});
+$('dStage').addEventListener('keydown',e=>{const d={ArrowUp:-1,ArrowDown:1}[e.key];if(d&&D.mode==='gen'){e.preventDefault();D.move='stop';D.y=clamp(D.y+d*8,70,330)}});
+$('gStage').addEventListener('keydown',e=>{const d={ArrowLeft:1,ArrowRight:-1}[e.key];if(d){e.preventDefault();G.run=false;G.th+=d*rad(4)}});
+const setMode=m=>{D.mode=m;D.x=D.px=360;D.y=D.py=200;D.vx=D.vy=0;D.move='stop';D.cur=-1};
+on('dGen',()=>{setMode('gen');if(!calm)D.move='osc'});on('dMot',()=>setMode('mot'));on('dField',()=>D.field*=-1);
+each('[data-move]',b=>{D.paused=false;D.move=b.dataset.move;D.dir=1;if(D.move==='up'&&D.y<100)D.y=D.py=300;if(D.move==='down'&&D.y>300)D.y=D.py=100});
+each('[data-cur]',b=>{D.cur=+b.dataset.cur;D.y=D.py=200;D.vy=0});
+on('gRun',()=>G.run=true);on('gPause',()=>{if(G.run){G.run=false;G.hist=[];G.w=0;G.prev=G.th}});
+each('[data-pole]',b=>{const el=G.P/2*G.th;G.P=+b.dataset.pole;G.th=G.prev=el/(G.P/2);G.hist=[]});
+const freeze=t=>{G.run=false;G.th=G.prev=t;G.w=0;G.hist=[]};
+each('[data-ang]',b=>freeze(rad(+b.dataset.ang)/(G.P/2)));
+$('gA').addEventListener('input',e=>{G.run=false;const d=rad(+e.target.value)-G.th;G.th+=Math.atan2(Math.sin(d),Math.cos(d))});
+
+let tab='faraday';
+function show(t){tab=['faraday','direction','generator'].includes(t)?t:'faraday';for(const s of ['faraday','direction','generator'])$(s).hidden=s!==tab;press('[data-tab]',b=>b.dataset.tab===tab)}
+each('[data-tab]',b=>{show(b.dataset.tab);try{history.replaceState(null,'','#'+tab)}catch(_){}});
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
+let last=performance.now();
+function frame(now){const dt=clamp((now-last)/1000,.001,.05);last=now;colors();
+ if(tab==='faraday'){stepLZ(dt);drawLZ();if(!F.paused||!F.now)stepF(dt);drawF()}else if(tab==='direction'){if(!D.paused)stepD(dt);drawD()}else{stepG(dt);drawG()}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>
+
+</body></html>
